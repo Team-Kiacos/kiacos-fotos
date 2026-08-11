@@ -1,0 +1,8 @@
+# Normaliza a LF en el repositorio: el sitio se sirve tal cual desde Hosting
+# y el checkout en Windows no debe meter CRLF en los ficheros servidos.
+* text=auto eol=lf
+
+*.png binary
+*.webp binary
+*.ico binary
+*.woff2 binary

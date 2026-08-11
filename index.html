@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="refresh" content="0; url=/es" />
+<title>Kiacos.fotos</title>
+<link rel="canonical" href="https://fotos.kiacos.com/es" />
+<script>
+  (function () {
+    var path = location.pathname;
+    if (path !== '/' && path !== '/index.html') return;
+    var supported = ['es', 'en', 'fr', 'de', 'eu'];
+    var langs = (navigator.languages || [navigator.language || 'es']).map(function (l) {
+      return (l || '').toLowerCase().split('-')[0];
+    });
+    var picked = 'es';
+    for (var i = 0; i < langs.length; i++) {
+      if (supported.includes(langs[i])) { picked = langs[i]; break; }
+    }
+    location.replace('/' + picked + '/');
+  })();
+</script>
+<meta name="description" content="Kiacos.fotos — Photo editor, format converter, and EXIF cleaner. 100% local." />
+<meta name="theme-color" content="#1A1A1A" />
+<style>
+  body { margin: 0; background: #1A1A1A; color: #F3F2F2;
+         font: 400 16.5px/1.55 'Archivo', system-ui, -apple-system, sans-serif;
+         display: flex; align-items: center; justify-content: center; min-height: 100vh; text-align: center; }
+  h1 { font-weight: 800; font-size: 36px; letter-spacing: -.04em; margin: 0 0 12px; }
+  p { color: #9B9797; }
+  a { color: #FF7A45; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<div>
+  <h1>Kiacos.fotos</h1>
+  <p>Redirecting… If you are not redirected, <a href="/es/">click here</a>.</p>
+</div>
+</body>
+</html>

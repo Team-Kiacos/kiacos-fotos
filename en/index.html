@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en" class="kf-loading">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#1A1A1A" />
+
+<title>Kiacos.fotos — Free photo editor, converter and EXIF cleaner</title>
+<meta name="description" content="Online photo editor, JPG/PNG/WebP/ICO converter and EXIF cleaner for reselling on Vinted, Wallapop and eBay. No signup. 100% local in your browser." />
+
+<link rel="canonical" href="https://fotos.kiacos.com/en" />
+<link rel="alternate" hreflang="es" href="https://fotos.kiacos.com/es" />
+<link rel="alternate" hreflang="en" href="https://fotos.kiacos.com/en" />
+<link rel="alternate" hreflang="fr" href="https://fotos.kiacos.com/fr" />
+<link rel="alternate" hreflang="de" href="https://fotos.kiacos.com/de" />
+<link rel="alternate" hreflang="eu" href="https://fotos.kiacos.com/eu" />
+<link rel="alternate" hreflang="x-default" href="https://fotos.kiacos.com/es" />
+
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://fotos.kiacos.com/en" />
+<meta property="og:title" content="Kiacos.fotos — Photo editor, converter and EXIF cleaner" />
+<meta property="og:description" content="Online photo editor + JPG/PNG/WebP/ICO converter + duplicate-buster. 100% local." />
+<meta property="og:image" content="https://fotos.kiacos.com/og-image.png" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="es_ES" />
+<meta property="og:locale:alternate" content="fr_FR" />
+<meta property="og:locale:alternate" content="de_DE" />
+<meta property="og:locale:alternate" content="eu_ES" />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Kiacos.fotos — Editor + Converter + Duplicate-buster" />
+<meta name="twitter:description" content="Edit photos, convert formats and clean EXIF in your browser. 100% free and private." />
+<meta name="twitter:image" content="https://fotos.kiacos.com/og-image.png" />
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" />
+<link rel="stylesheet" href="/css/critical.css" />
+<link rel="preload" as="style" href="/css/base.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="/css/components.css" onload="this.onload=null;this.rel='stylesheet'" />
+<noscript><link rel="stylesheet" href="/css/base.css" /><link rel="stylesheet" href="/css/components.css" /><style>.fk-reveal{opacity:1;transform:none}</style></noscript>
+
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebApplication",
+  "name":"Kiacos.fotos",
+  "url":"https://fotos.kiacos.com/en",
+  "description":"Online photo editor, JPG/PNG/WebP/ICO converter and EXIF cleaner for resellers. 100% local.",
+  "applicationCategory":"PhotoEditingApplication",
+  "operatingSystem":"Any (browser)",
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},
+  "inLanguage":"en"
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {"@type":"Question","name":"Do my photos get uploaded to any server?","acceptedAnswer":{"@type":"Answer","text":"No. Processing happens entirely in your browser via the HTML5 Canvas API. Kiacos.fotos has no backend that receives images and no telemetry: not a single byte leaves your device, whether you're editing, converting formats, or applying the duplicate-buster."}},
+    {"@type":"Question","name":"Why do I need to modify photos before re-uploading them to Vinted, Wallapop or eBay?","acceptedAnswer":{"@type":"Answer","text":"Those platforms compute a digital fingerprint (hash) of every image and compare it with the ones they already have indexed. If you re-publish the same photo, they flag it as a duplicate, hide your listing, or restrict the account. Kiacos.fotos applies a 0.5–1% crop, a ±0.5° rotation, minimal brightness tweaks, and strips EXIF metadata: changes invisible to the eye, but enough to alter the hash."}},
+    {"@type":"Question","name":"What is the ICO format for and why does it include several resolutions?","acceptedAnswer":{"@type":"Answer","text":"An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16·32·48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target."}},
+    {"@type":"Question","name":"Does it preserve the original quality of my photos?","acceptedAnswer":{"@type":"Answer","text":"Yes. JPEG re-encoding uses 0.95 quality, practically indistinguishable from the original by eye. For WebP you can pick a quality between 0.60 and 1.0. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile."}}
+  ]
+}
+</script>
+
+</head>
+<body
+  data-toast-success="Done"
+  data-toast-error="An error occurred"
+  data-toast-warn-processing="Wait for it to finish."
+  data-toast-warn-format="Unsupported format."
+  data-toast-warn-size="File too large (max 100 MB)."
+  data-toast-warn-zip-unavailable="ZIP unavailable. Use the individual buttons."
+  data-toast-warn-crop-invalid="Crop values are too large."
+  data-toast-warn-ico-sizes="Pick at least one resolution."
+  data-toast-info-individual="Ready. Press Download on each card."
+  data-toast-info-zip-done="ZIP downloaded:"
+  data-toast-info-exported="Image exported."
+  data-toast-error-load-image="Couldn't load the image."
+  data-toast-error-export="Couldn't export."
+  data-toast-error-processing="Couldn't process"
+  data-toast-error-unexpected="Unexpected error."
+  data-toast-status-pending="Pending"
+  data-toast-status-processing="Processing…"
+  data-toast-status-done="Done"
+  data-toast-status-error="Error"
+  data-toast-btn-download="Download"
+  data-ad-grid-title="%n image(s) queued"
+  data-ad-btn-process="Process and download all"
+  data-ad-btn-process-n="Process and download %n image(s)"
+  data-ad-processing="Processing…"
+  data-cv-grid-title="%n image(s) queued"
+  data-cv-btn-process="Convert and download"
+  data-cv-btn-process-n="Convert %n image(s)"
+  data-cv-processing="Processing…"
+>
+
+<div class="global-progress" id="globalProgress" aria-hidden="true">
+  <div class="global-progress__bar" id="globalProgressBar"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header__left">
+      <a class="brand-chip" href="https://kiacos.com">← BY KIACOS</a>
+      <a class="brand-wordmark" href="./">fotos.kiacos.com</a>
+    </div>
+    <div class="app-header__controls">
+      <span class="fk-badge">100 % LOCAL</span>
+      <div class="menu">
+        <button type="button" id="langTrigger" class="btn--icon" aria-haspopup="true" aria-label="Language">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <div class="menu__panel" role="menu">
+            <button class="menu__item" type="button" data-lang="es"><span class="menu__code">ES</span>Español</button>
+            <button class="menu__item is-current" type="button" data-lang="en"><span class="menu__code">EN</span>English</button>
+            <button class="menu__item" type="button" data-lang="fr"><span class="menu__code">FR</span>Français</button>
+            <button class="menu__item" type="button" data-lang="de"><span class="menu__code">DE</span>Deutsch</button>
+            <button class="menu__item" type="button" data-lang="eu"><span class="menu__code">EU</span>Euskara</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-hero">
+    <p class="kicker">01 — Tool</p>
+    <h1 class="page-hero__title">No file ever leaves your device.</h1>
+    <p class="page-hero__lead">Photo editor, JPG/PNG/WebP/ICO converter and EXIF cleaner. Everything runs in your browser, no signup.</p>
+  </div>
+
+  <!-- TABS NAV -->
+  <nav class="tabs-nav" role="tablist" aria-label="Tools">
+    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="antidup" aria-selected="true">Duplicate-buster</button>
+    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="editor" aria-selected="false">Editor</button>
+    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="converter" aria-selected="false">Converter</button>
+  </nav>
+
+  <!-- TAB: ANTIDUP -->
+  <section class="tab-panel is-active" data-tab="antidup" role="tabpanel" aria-label="Duplicate-buster">
+    <div class="card">
+      <div class="dropzone" id="adDropzone" role="button" tabindex="0" aria-label="Drag images or click to select">
+        <div class="dropzone__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <p class="dropzone__title">Drag your photos here</p>
+        <p class="dropzone__hint">or click to select · JPG, PNG, WebP · max 100 MB each</p>
+      </div>
+      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+    </div>
+
+    <div class="card">
+      <div class="card__head" id="adOptionsHead" tabindex="0" role="button" aria-expanded="true" aria-controls="adOptionsBody" style="cursor:pointer;user-select:none;">
+        <p class="card__title">Processing options</p>
+        <svg id="adOptionsChevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform var(--fk-base) var(--fk-ease);color:var(--fk-muted)"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="options-body" id="adOptionsBody">
+        <div class="opt-group">
+          <h3 class="opt-group__title">Essentials</h3>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Metadata cleanup</span>
+              <span class="opt__hint">Strips EXIF, GPS, camera model</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptExif" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Rename files</span>
+              <span class="opt__hint">Random img_XXXXX.jpg</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptRename" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Random crop</span>
+              <span class="opt__hint">1–3% per edge</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptCrop" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Brightness / contrast / saturation</span>
+              <span class="opt__hint">Variation 0.5–1.5%</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptColor" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Noise injection</span>
+              <span class="opt__hint">Imperceptible grain ±3 RGB</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptNoise" checked /><span class="switch__slider"></span></label>
+          </div>
+        </div>
+        <div class="opt-group">
+          <h3 class="opt-group__title">Advanced</h3>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Horizontal mirror</span>
+              <span class="opt__hint">Flips image (warning if text or logos)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptMirror" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Minimal rotation</span>
+              <span class="opt__hint">0.2–0.5°, imperceptible</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptRotateMin" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Temperature filter</span>
+              <span class="opt__hint">Slightly warmer or cooler</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptTemp" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Format change</span>
+              <span class="opt__hint">JPG↔PNG and 94% compression</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptFormat" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">ICC profile cleanup</span>
+              <span class="opt__hint">Removes embedded color profile</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptIcc" /><span class="switch__slider"></span></label>
+          </div>
+        </div>
+        <div class="seg">
+          <p class="seg__title">Download mode</p>
+          <div class="seg__group" role="radiogroup" aria-label="Download mode">
+            <div class="seg__opt"><input type="radio" name="adDlMode" id="adDlZip" value="zip" checked /><label for="adDlZip">Single ZIP</label></div>
+            <div class="seg__opt"><input type="radio" name="adDlMode" id="adDlIndividual" value="individual" /><label for="adDlIndividual">Individual buttons</label></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="adGridCard" style="display:none">
+      <div class="card__head">
+        <p class="card__title" id="adGridTitle">0 images queued</p>
+        <button class="btn btn--ghost btn--small" id="adBtnClear" type="button">Clear</button>
+      </div>
+      <div class="img-grid" id="adImgGrid"></div>
+    </div>
+
+    <div class="cta-row">
+      <button class="cta" id="adBtnProcess" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="adCtaLabel">Process and download all</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB: EDITOR -->
+  <section class="tab-panel" data-tab="editor" role="tabpanel" aria-label="Editor">
+    <div class="editor-grid">
+      <div class="editor-stage" id="edStage">
+        <div class="dropzone" id="edDropzone" role="button" tabindex="0" aria-label="Upload an image to edit">
+          <div class="dropzone__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </div>
+          <p class="dropzone__title">Upload an image to edit</p>
+          <p class="dropzone__hint">JPG, PNG, WebP · max 100 MB</p>
+        </div>
+        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" />
+        <div class="editor-canvas-wrap">
+          <p class="editor-empty" id="edEmpty">Upload an image to start editing.</p>
+          <canvas id="edCanvas" style="display:none"></canvas>
+          <div class="editor-spinner" id="edSpinner" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <aside class="editor-panel" id="edToolbar" aria-label="Editing tools">
+        <details class="editor-panel__group" open>
+          <summary>Transform</summary>
+          <div class="editor-panel__body">
+            <div class="editor-tool-grid">
+              <button type="button" class="editor-tool-btn" id="edRotL" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>
+                Rotate L
+              </button>
+              <button type="button" class="editor-tool-btn" id="edRotR" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 4v5h-5"/></svg>
+                Rotate R
+              </button>
+              <button type="button" class="editor-tool-btn" id="edFlipH" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+                Flip H
+              </button>
+              <button type="button" class="editor-tool-btn" id="edFlipV" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>
+                Flip V
+              </button>
+              <button type="button" class="editor-tool-btn" id="edCrop" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+                Crop
+              </button>
+              <button type="button" class="editor-tool-btn" id="edResize" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                Resize
+              </button>
+              <button type="button" class="editor-tool-btn" id="edText" disabled style="grid-column:1/-1">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+                Add text
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Color</summary>
+          <div class="editor-panel__body">
+            <div class="slider-row">
+              <span class="slider-row__label">Brightness</span>
+              <input type="range" id="edSliderB" min="-100" max="100" value="0" disabled />
+              <output class="slider-row__value" id="edOutB">0</output>
+            </div>
+            <div class="slider-row">
+              <span class="slider-row__label">Contrast</span>
+              <input type="range" id="edSliderC" min="-100" max="100" value="0" disabled />
+              <output class="slider-row__value" id="edOutC">0</output>
+            </div>
+            <div class="slider-row">
+              <span class="slider-row__label">Saturation</span>
+              <input type="range" id="edSliderS" min="-100" max="100" value="0" disabled />
+              <output class="slider-row__value" id="edOutS">0</output>
+            </div>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Filters</summary>
+          <div class="editor-panel__body">
+            <div class="ico-presets" id="edChips">
+              <button type="button" class="chip is-active" data-filter="original">Original</button>
+              <button type="button" class="chip" data-filter="bw">B&amp;W</button>
+              <button type="button" class="chip" data-filter="sepia">Sepia</button>
+              <button type="button" class="chip" data-filter="vintage">Vintage</button>
+              <button type="button" class="chip" data-filter="cool">Cool</button>
+              <button type="button" class="chip" data-filter="warm">Warm</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>History</summary>
+          <div class="editor-panel__body">
+            <div class="editor-history">
+              <button type="button" class="editor-tool-btn" id="edUndo" disabled>Undo</button>
+              <button type="button" class="editor-tool-btn" id="edRedo" disabled>Redo</button>
+              <button type="button" class="editor-tool-btn" id="edReset" disabled>Reset</button>
+            </div>
+            <p class="editor-hint">Shortcuts: Ctrl+Z / Ctrl+Y</p>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Export</summary>
+          <div class="editor-panel__body">
+            <div class="field">
+              <span class="field__label">Format</span>
+              <select id="edExportFormat" class="select">
+                <option value="jpg">JPG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </div>
+            <div class="slider-row" id="edExportQualityRow">
+              <span class="slider-row__label">Quality</span>
+              <input type="range" id="edExportQuality" min="60" max="100" value="92" />
+              <output class="slider-row__value" id="edExportQualityOut">0.92</output>
+            </div>
+            <button type="button" class="btn btn--primary btn--block" id="edBtnExport" disabled>Export image</button>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- TAB: CONVERTER -->
+  <section class="tab-panel" data-tab="converter" role="tabpanel" aria-label="Converter">
+    <div class="card">
+      <div class="dropzone" id="cvDropzone" role="button" tabindex="0" aria-label="Drag images to convert">
+        <div class="dropzone__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </div>
+        <p class="dropzone__title">Drag images to convert</p>
+        <p class="dropzone__hint">JPG, PNG, WebP · max 100 MB each · output JPG / PNG / WebP / ICO</p>
+      </div>
+      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <p class="card__title">Conversion options</p>
+      </div>
+      <div class="converter-options">
+        <div class="field">
+          <span class="field__label">Output format</span>
+          <select id="cvFormat" class="select">
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP</option>
+            <option value="ico">ICO (Windows icon / favicon)</option>
+          </select>
+        </div>
+        <div class="slider-row" id="cvQualityRow">
+          <span class="slider-row__label">Quality</span>
+          <input type="range" id="cvQuality" min="60" max="100" value="92" />
+          <output class="slider-row__value" id="cvQualityOut">0.92</output>
+        </div>
+        <div id="cvIcoSizes" style="display:none">
+          <span class="field__label">ICO resolutions</span>
+          <div class="ico-presets" id="cvIcoPresets" role="radiogroup" aria-label="ICO resolutions preset">
+            <button type="button" class="chip is-active" data-ico-preset="favicon">Web favicon · 16·32·48</button>
+            <button type="button" class="chip" data-ico-preset="windows">Windows icon · 16·32·48·256</button>
+            <button type="button" class="chip" data-ico-preset="all">All · 16·32·48·64·256</button>
+            <button type="button" class="chip" data-ico-preset="custom">Custom</button>
+          </div>
+          <div class="ico-custom" id="cvIcoCustom" hidden>
+            <div class="ico-custom__grid">
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco16" value="16" checked /> 16 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco32" value="32" checked /> 32 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco48" value="48" checked /> 48 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco64" value="64" /> 64 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco256" value="256" checked /> 256 px</label>
+            </div>
+          </div>
+          <p class="ico-help">A .ico file packs several resolutions of the same image into one container. Pick the preset that matches your target: web favicons only need 16·32·48; Windows application icons add 256.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="cvGridCard" style="display:none">
+      <div class="card__head">
+        <p class="card__title" id="cvGridTitle">0 images queued</p>
+        <button class="btn btn--ghost btn--small" id="cvBtnClear" type="button">Clear</button>
+      </div>
+      <div class="img-grid" id="cvImgGrid"></div>
+    </div>
+
+    <div class="cta-row">
+      <button class="cta" id="cvBtnProcess" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="cvCtaLabel">Convert and download</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- AD SLOT INLINE -->
+  <aside class="ads-slot ads-slot--banner" data-slot="banner" data-ad-format="auto" aria-label="Advertising space">
+    <span class="ads-placeholder">Advertising space</span>
+  </aside>
+
+  <!-- SEO CONTENT (anti-thin-content for AdSense) -->
+  <section class="content-section fk-reveal">
+    <p class="kicker">02 — Guide</p>
+    <h2>Quick guide: how to avoid duplicate-detection blocks</h2>
+    <p>Platforms like Vinted, Wallapop and eBay compute a hash of every image and block duplicates. Kiacos.fotos applies tiny invisible changes that alter the hash without altering what you see.</p>
+    <ul class="fk-check-list">
+      <li class="fk-check fk-reveal"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Edit before uploading:</b> 1% crop, 0.5° rotation and a brightness nudge change the hash without changing perceived quality.</span></li>
+      <li class="fk-check fk-reveal fk-check--struck"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Strip EXIF:</b> GPS location, device model and timestamps are removed on re-encode.</span></li>
+      <li class="fk-check fk-reveal"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Format:</b> JPG 0.92–0.95 is universal. WebP compresses better. PNG only for transparency.</span></li>
+    </ul>
+  </section>
+
+  <section class="content-section faq fk-reveal" id="faq">
+    <p class="kicker">03 — Questions</p>
+    <h2>Frequently asked questions</h2>
+    <details>
+      <summary>Do my photos get uploaded to any server?</summary>
+      <p>No. Processing happens entirely in your browser via the HTML5 Canvas API. Kiacos.fotos has no backend that receives images and no telemetry: not a single byte leaves your device, whether you're editing, converting formats, or applying the duplicate-buster.</p>
+    </details>
+    <details>
+      <summary>Why do I need to modify photos before re-uploading them to Vinted, Wallapop or eBay?</summary>
+      <p>Those platforms compute a digital fingerprint (hash) of every image and compare it with the ones they already have indexed. If you re-publish the same photo, they flag it as a duplicate, hide your listing, or restrict the account. Kiacos.fotos applies a 0.5–1% crop, a ±0.5° rotation, minimal brightness tweaks, and strips EXIF metadata: changes invisible to the eye, but enough to alter the hash.</p>
+    </details>
+    <details>
+      <summary>What is the ICO format for and why does it include several resolutions?</summary>
+      <p>An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16·32·48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target.</p>
+    </details>
+    <details>
+      <summary>Does it preserve the original quality of my photos?</summary>
+      <p>Yes. JPEG re-encoding uses 0.95 quality, practically indistinguishable from the original by eye. For WebP you can pick a quality between 0.60 and 1.0. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile.</p>
+    </details>
+  </section>
+
+  <aside class="ads-slot ads-slot--inline" data-slot="footer" data-ad-format="auto" aria-label="Advertising space">
+    <span class="ads-placeholder">Advertising space</span>
+  </aside>
+
+  <footer class="app-footer">
+    <div class="app-footer__links">
+      <a href="/en/terms/">Terms</a>
+      <span class="sep">·</span>
+      <a href="/en/privacy/">Privacy</a>
+      <span class="sep">·</span>
+      <a href="https://kiacos.com" target="_blank" rel="noopener noreferrer">← Back to Kiacos</a>
+    </div>
+    <p class="app-footer__note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      No file ever leaves your device · 100% local processing
+    </p>
+  </footer>
+
+</div>
+
+<!-- Toasts -->
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<!-- Modals -->
+<div class="modal-backdrop" id="edCropModal" role="dialog" aria-modal="true" aria-labelledby="edCropTitle">
+  <div class="modal">
+    <h3 id="edCropTitle">Crop image</h3>
+    <p style="color:var(--fk-muted);margin-top:0">Percentage to crop from each edge.</p>
+    <div class="modal__row">
+      <label>Top (%)<input type="number" id="edCropTop" min="0" max="49" value="0" step="1" /></label>
+      <label>Right (%)<input type="number" id="edCropRight" min="0" max="49" value="0" step="1" /></label>
+    </div>
+    <div class="modal__row">
+      <label>Bottom (%)<input type="number" id="edCropBottom" min="0" max="49" value="0" step="1" /></label>
+      <label>Left (%)<input type="number" id="edCropLeft" min="0" max="49" value="0" step="1" /></label>
+    </div>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="edBtnCropCancel">Cancel</button>
+      <button class="btn btn--primary" type="button" id="edBtnCropApply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="edResizeModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Resize</h3>
+    <div class="modal__row">
+      <label>Width (px)<input type="number" id="edResizeW" min="1" max="12000" value="1024" /></label>
+      <label>Height (px)<input type="number" id="edResizeH" min="1" max="12000" value="1024" /></label>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--fk-muted);margin:0 0 8px"><input type="checkbox" id="edResizeLock" checked /> Lock aspect ratio</label>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="edBtnResizeCancel">Cancel</button>
+      <button class="btn btn--primary" type="button" id="edBtnResizeApply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="edTextModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Add text</h3>
+    <div class="modal__row" style="flex-direction:column">
+      <label>Text<input type="text" id="edTextInput" maxlength="120" /></label>
+    </div>
+    <div class="modal__row">
+      <label>Size (px)<input type="number" id="edTextSize" min="8" max="400" value="48" /></label>
+      <label>Color<input type="color" id="edTextColor" value="#ffffff" /></label>
+    </div>
+    <div class="modal__row">
+      <label style="flex:1">Font
+        <select id="edTextFont">
+          <option value="Inter, system-ui, sans-serif">Sans</option>
+          <option value="Georgia, 'Times New Roman', serif">Serif</option>
+          <option value="'Courier New', monospace">Mono</option>
+          <option value="Impact, 'Arial Black', sans-serif">Impact</option>
+          <option value="'Arial Black', sans-serif">Bold</option>
+          <option value="'Brush Script MT', cursive">Cursive</option>
+        </select>
+      </label>
+    </div>
+    <p class="opt__hint" style="margin:6px 0 0">Tip: scroll over the text to make it bigger or smaller.</p>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="edBtnTextCancel">Cancel</button>
+      <button class="btn btn--primary" type="button" id="edBtnTextApply">Add</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

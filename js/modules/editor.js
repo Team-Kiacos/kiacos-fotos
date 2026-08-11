@@ -1,0 +1,924 @@
+/* ============================================================
+   editor.js — Intermediate photo editor with command-stack
+   undo/redo (anti-OOM), async replay (anti-freeze), rAF sliders.
+   ============================================================ */
+
+import {
+  ACCEPTED_TYPES, MAX_BYTES,
+  loadImageSource, computeSafeScale,
+  safeToBlob, downloadBlob,
+  SUPPORTS_FILTER,
+  toast, tx, swapExt, escHtml,
+} from '/js/modules/canvas-utils.js';
+
+const MAX_OPS = 30;
+
+const state = {
+  baseSource: null,       // ImageBitmap or HTMLImageElement (only one in memory)
+  baseDispose: null,
+  baseWidth: 0,
+  baseHeight: 0,
+  baseFile: null,
+  ops: [],                // [{type, params}]
+  cursor: -1,             // active range = ops[0..cursor]
+  textOverlays: [],       // {id, text, x, y, fontSize, color, font}
+  activeFilter: 'original',
+  color: { b: 0, c: 0, s: 0 },  // -100..+100
+  isRendering: false,
+  rafPending: false,
+  cropOverlay: { active: false, rect: null }, // rect in current canvas image coords {x,y,w,h}
+  cropEl: null,
+  draggingText: null, // { id, pointerId }
+};
+
+let els = null;
+
+export function initEditor() {
+  els = {
+    dropzone: document.getElementById('edDropzone'),
+    fileInput: document.getElementById('edFileInput'),
+    stage: document.getElementById('edStage'),
+    canvas: document.getElementById('edCanvas'),
+    spinner: document.getElementById('edSpinner'),
+    empty: document.getElementById('edEmpty'),
+    toolbar: document.getElementById('edToolbar'),
+    btnRotL: document.getElementById('edRotL'),
+    btnRotR: document.getElementById('edRotR'),
+    btnFlipH: document.getElementById('edFlipH'),
+    btnFlipV: document.getElementById('edFlipV'),
+    btnCrop: document.getElementById('edCrop'),
+    btnResize: document.getElementById('edResize'),
+    btnText: document.getElementById('edText'),
+    btnUndo: document.getElementById('edUndo'),
+    btnRedo: document.getElementById('edRedo'),
+    btnReset: document.getElementById('edReset'),
+    sliderB: document.getElementById('edSliderB'),
+    sliderC: document.getElementById('edSliderC'),
+    sliderS: document.getElementById('edSliderS'),
+    outB: document.getElementById('edOutB'),
+    outC: document.getElementById('edOutC'),
+    outS: document.getElementById('edOutS'),
+    chips: document.getElementById('edChips'),
+    exportFormat: document.getElementById('edExportFormat'),
+    exportQuality: document.getElementById('edExportQuality'),
+    exportQualityOut: document.getElementById('edExportQualityOut'),
+    exportQualityRow: document.getElementById('edExportQualityRow'),
+    btnExport: document.getElementById('edBtnExport'),
+    // crop modal
+    cropModal: document.getElementById('edCropModal'),
+    cropTop: document.getElementById('edCropTop'),
+    cropRight: document.getElementById('edCropRight'),
+    cropBottom: document.getElementById('edCropBottom'),
+    cropLeft: document.getElementById('edCropLeft'),
+    btnCropApply: document.getElementById('edBtnCropApply'),
+    btnCropCancel: document.getElementById('edBtnCropCancel'),
+    // resize modal
+    resizeModal: document.getElementById('edResizeModal'),
+    resizeW: document.getElementById('edResizeW'),
+    resizeH: document.getElementById('edResizeH'),
+    resizeLock: document.getElementById('edResizeLock'),
+    btnResizeApply: document.getElementById('edBtnResizeApply'),
+    btnResizeCancel: document.getElementById('edBtnResizeCancel'),
+    // text modal
+    textModal: document.getElementById('edTextModal'),
+    textInput: document.getElementById('edTextInput'),
+    textSize: document.getElementById('edTextSize'),
+    textColor: document.getElementById('edTextColor'),
+    textFont: document.getElementById('edTextFont'),
+    btnTextApply: document.getElementById('edBtnTextApply'),
+    btnTextCancel: document.getElementById('edBtnTextCancel'),
+  };
+  if (!els.dropzone) return;
+  wireDropzone();
+  wireToolbar();
+  wireSliders();
+  wireChips();
+  wireExport();
+  wireModals();
+  wireKeyboard();
+  wireCanvasPointerEvents();
+  window.addEventListener('resize', positionCropOverlay);
+  updateUi();
+}
+
+function wireDropzone() {
+  els.dropzone.addEventListener('click', (e) => {
+    if (e.target.tagName !== 'INPUT') els.fileInput.click();
+  });
+  els.dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.fileInput.click(); }
+  });
+  ['dragenter', 'dragover'].forEach(ev => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      els.dropzone.classList.add('is-dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      els.dropzone.classList.remove('is-dragover');
+    });
+  });
+  els.dropzone.addEventListener('drop', (e) => loadFile(e.dataTransfer?.files?.[0]));
+  els.fileInput.addEventListener('change', () => {
+    loadFile(els.fileInput.files?.[0]);
+    els.fileInput.value = '';
+  });
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  if (!ACCEPTED_TYPES.has(file.type)) { toast(tx('warnFormat', 'Format not supported.'), 'warn'); return; }
+  if (file.size > MAX_BYTES) { toast(tx('warnSize', 'Too large.'), 'warn'); return; }
+  try {
+    deactivateCropOverlay();
+    disposeBase();
+    const src = await loadImageSource(file);
+    state.baseSource = src.source;
+    state.baseDispose = src.dispose;
+    state.baseWidth = src.width;
+    state.baseHeight = src.height;
+    state.baseFile = file;
+    state.ops = [];
+    state.cursor = -1;
+    state.textOverlays = [];
+    state.activeFilter = 'original';
+    state.color = { b: 0, c: 0, s: 0 };
+    syncSliders();
+    syncChips();
+    els.empty.style.display = 'none';
+    els.canvas.style.display = '';
+    await scheduleRerender();
+    updateUi();
+  } catch (err) {
+    console.error(err);
+    toast(tx('errorLoadImage', 'Failed to load.'), 'error');
+  }
+}
+
+function disposeBase() {
+  if (state.baseDispose) {
+    try { state.baseDispose(); } catch {}
+  }
+  state.baseSource = null;
+  state.baseDispose = null;
+}
+
+function wireToolbar() {
+  els.btnRotL.addEventListener('click', () => pushOp({ type: 'rotate90', dir: -1 }));
+  els.btnRotR.addEventListener('click', () => pushOp({ type: 'rotate90', dir: 1 }));
+  els.btnFlipH.addEventListener('click', () => pushOp({ type: 'flip', axis: 'h' }));
+  els.btnFlipV.addEventListener('click', () => pushOp({ type: 'flip', axis: 'v' }));
+  els.btnCrop.addEventListener('click', () => openCropModal());
+  els.btnResize.addEventListener('click', () => openResizeModal());
+  els.btnText.addEventListener('click', () => openTextModal());
+  els.btnUndo.addEventListener('click', undo);
+  els.btnRedo.addEventListener('click', redo);
+  els.btnReset.addEventListener('click', resetAll);
+}
+
+function wireSliders() {
+  const onSlider = () => {
+    state.color.b = Number(els.sliderB.value);
+    state.color.c = Number(els.sliderC.value);
+    state.color.s = Number(els.sliderS.value);
+    els.outB.textContent = `${state.color.b > 0 ? '+' : ''}${state.color.b}`;
+    els.outC.textContent = `${state.color.c > 0 ? '+' : ''}${state.color.c}`;
+    els.outS.textContent = `${state.color.s > 0 ? '+' : ''}${state.color.s}`;
+    coalesceColorOp();
+    scheduleRerender();
+  };
+  els.sliderB.addEventListener('input', onSlider);
+  els.sliderC.addEventListener('input', onSlider);
+  els.sliderS.addEventListener('input', onSlider);
+}
+
+function syncSliders() {
+  els.sliderB.value = state.color.b;
+  els.sliderC.value = state.color.c;
+  els.sliderS.value = state.color.s;
+  els.outB.textContent = state.color.b > 0 ? `+${state.color.b}` : String(state.color.b);
+  els.outC.textContent = state.color.c > 0 ? `+${state.color.c}` : String(state.color.c);
+  els.outS.textContent = state.color.s > 0 ? `+${state.color.s}` : String(state.color.s);
+  // Asignar .value no dispara eventos: avisamos a main.js para repintar el
+  // recorrido naranja del carril. Sólo 'input' está enlazado a onSlider, así
+  // que 'change' no re-entra en el render del editor.
+  [els.sliderB, els.sliderC, els.sliderS].forEach(s => s.dispatchEvent(new Event('change')));
+}
+
+function coalesceColorOp() {
+  // Replace last 'color' op (if it is the top), else push new one.
+  const top = state.ops[state.cursor];
+  const next = { type: 'color', params: { ...state.color } };
+  if (top && top.type === 'color') {
+    state.ops[state.cursor] = next;
+  } else {
+    state.ops = state.ops.slice(0, state.cursor + 1);
+    state.ops.push(next);
+    if (state.ops.length > MAX_OPS) state.ops.shift();
+    state.cursor = state.ops.length - 1;
+  }
+}
+
+function wireChips() {
+  els.chips.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    const name = chip.dataset.filter;
+    state.activeFilter = name;
+    syncChips();
+    coalesceFilterOp(name);
+    scheduleRerender();
+  });
+}
+
+function coalesceFilterOp(name) {
+  const next = { type: 'filter', params: { name } };
+  const top = state.ops[state.cursor];
+  if (top && top.type === 'filter') {
+    state.ops[state.cursor] = next;
+  } else {
+    state.ops = state.ops.slice(0, state.cursor + 1);
+    state.ops.push(next);
+    if (state.ops.length > MAX_OPS) state.ops.shift();
+    state.cursor = state.ops.length - 1;
+  }
+}
+
+function syncChips() {
+  els.chips.querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('is-active', c.dataset.filter === state.activeFilter);
+  });
+}
+
+function pushOp(op) {
+  if (!state.baseSource) return;
+  state.ops = state.ops.slice(0, state.cursor + 1);
+  state.ops.push(op);
+  if (state.ops.length > MAX_OPS) state.ops.shift();
+  state.cursor = state.ops.length - 1;
+  scheduleRerender();
+  updateUi();
+}
+
+function undo() {
+  if (state.cursor < 0) return;
+  state.cursor--;
+  syncStateFromOps();
+  scheduleRerender();
+  updateUi();
+}
+
+function redo() {
+  if (state.cursor >= state.ops.length - 1) return;
+  state.cursor++;
+  syncStateFromOps();
+  scheduleRerender();
+  updateUi();
+}
+
+function syncStateFromOps() {
+  // Re-derive UI-displayable state (sliders, chips) from active ops.
+  const active = state.ops.slice(0, state.cursor + 1);
+  const lastColor = [...active].reverse().find(o => o.type === 'color');
+  const lastFilter = [...active].reverse().find(o => o.type === 'filter');
+  state.color = lastColor ? { ...lastColor.params } : { b: 0, c: 0, s: 0 };
+  state.activeFilter = lastFilter ? lastFilter.params.name : 'original';
+  syncSliders();
+  syncChips();
+}
+
+function resetAll() {
+  if (!state.baseSource) return;
+  deactivateCropOverlay();
+  state.ops = [];
+  state.cursor = -1;
+  state.textOverlays = [];
+  state.color = { b: 0, c: 0, s: 0 };
+  state.activeFilter = 'original';
+  syncSliders();
+  syncChips();
+  scheduleRerender();
+  updateUi();
+}
+
+function wireKeyboard() {
+  window.addEventListener('keydown', (e) => {
+    if (!isEditorActive()) return;
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+      e.preventDefault();
+      redo();
+    }
+  });
+}
+
+function isEditorActive() {
+  return document.querySelector('[data-tab="editor"]')?.classList.contains('is-active');
+}
+
+function updateUi() {
+  els.btnUndo.disabled = state.cursor < 0;
+  els.btnRedo.disabled = state.cursor >= state.ops.length - 1;
+  els.btnReset.disabled = state.cursor < 0 && state.textOverlays.length === 0;
+  const hasBase = !!state.baseSource;
+  els.btnExport.disabled = !hasBase;
+  [els.btnRotL, els.btnRotR, els.btnFlipH, els.btnFlipV, els.btnCrop, els.btnResize, els.btnText]
+    .forEach(b => { b.disabled = !hasBase; });
+  [els.sliderB, els.sliderC, els.sliderS].forEach(s => { s.disabled = !hasBase; });
+}
+
+/* ---------- Modals: crop, resize, text ---------- */
+
+function openCropModal() {
+  if (!state.baseSource) return;
+  activateCropOverlay();
+  syncCropInputsFromRect();
+  els.cropModal.classList.add('is-open');
+}
+
+function openResizeModal() {
+  if (!state.baseSource) return;
+  const dims = currentRenderDims();
+  els.resizeW.value = dims.w;
+  els.resizeH.value = dims.h;
+  els.resizeLock.checked = true;
+  els.resizeModal.classList.add('is-open');
+}
+
+function openTextModal() {
+  if (!state.baseSource) return;
+  els.textInput.value = '';
+  els.textSize.value = 48;
+  els.textColor.value = '#ffffff';
+  els.textModal.classList.add('is-open');
+}
+
+function wireModals() {
+  els.btnCropApply.addEventListener('click', () => {
+    let t, r, b, l;
+    if (state.cropOverlay.active && state.cropOverlay.rect) {
+      const W = els.canvas.width, H = els.canvas.height;
+      const rc = state.cropOverlay.rect;
+      t = rc.y / H;
+      l = rc.x / W;
+      r = (W - rc.x - rc.w) / W;
+      b = (H - rc.y - rc.h) / H;
+    } else {
+      t = clamp(Number(els.cropTop.value), 0, 49) / 100;
+      r = clamp(Number(els.cropRight.value), 0, 49) / 100;
+      b = clamp(Number(els.cropBottom.value), 0, 49) / 100;
+      l = clamp(Number(els.cropLeft.value), 0, 49) / 100;
+    }
+    if (t + b >= 1 || l + r >= 1) {
+      toast(tx('warnCropInvalid', 'Crop values too large.'), 'warn');
+      return;
+    }
+    els.cropModal.classList.remove('is-open');
+    deactivateCropOverlay();
+    pushOp({ type: 'crop', params: { top: t, right: r, bottom: b, left: l } });
+  });
+  els.btnCropCancel.addEventListener('click', () => {
+    els.cropModal.classList.remove('is-open');
+    deactivateCropOverlay();
+  });
+  [els.cropTop, els.cropRight, els.cropBottom, els.cropLeft].forEach(inp => {
+    inp.addEventListener('input', syncRectFromCropInputs);
+  });
+
+  let resizeLockRatio = 1;
+  els.resizeW.addEventListener('input', () => {
+    if (!els.resizeLock.checked) return;
+    const dims = currentRenderDims();
+    resizeLockRatio = dims.w / dims.h;
+    els.resizeH.value = Math.round(Number(els.resizeW.value) / resizeLockRatio);
+  });
+  els.resizeH.addEventListener('input', () => {
+    if (!els.resizeLock.checked) return;
+    const dims = currentRenderDims();
+    resizeLockRatio = dims.w / dims.h;
+    els.resizeW.value = Math.round(Number(els.resizeH.value) * resizeLockRatio);
+  });
+  els.btnResizeApply.addEventListener('click', () => {
+    const w = clamp(Math.round(Number(els.resizeW.value)), 1, 12000);
+    const h = clamp(Math.round(Number(els.resizeH.value)), 1, 12000);
+    els.resizeModal.classList.remove('is-open');
+    pushOp({ type: 'resize', params: { w, h } });
+  });
+  els.btnResizeCancel.addEventListener('click', () => els.resizeModal.classList.remove('is-open'));
+
+  els.btnTextApply.addEventListener('click', () => {
+    const text = els.textInput.value.trim();
+    if (!text) { els.textModal.classList.remove('is-open'); return; }
+    const fontSize = clamp(Math.round(Number(els.textSize.value)), 8, 400);
+    const color = els.textColor.value || '#ffffff';
+    const font = (els.textFont && els.textFont.value) || 'Inter, system-ui, sans-serif';
+    els.textModal.classList.remove('is-open');
+    state.textOverlays.push({
+      id: Math.random().toString(36).slice(2, 11),
+      text, fontSize, color,
+      x: 0.5, y: 0.5,  // normalized center
+      font,
+    });
+    scheduleRerender();
+    updateUi();
+  });
+  els.btnTextCancel.addEventListener('click', () => els.textModal.classList.remove('is-open'));
+
+  // Click backdrop to close
+  [els.cropModal, els.resizeModal, els.textModal].forEach(m => {
+    m.addEventListener('click', (e) => {
+      if (e.target === m) {
+        m.classList.remove('is-open');
+        if (m === els.cropModal) deactivateCropOverlay();
+      }
+    });
+  });
+}
+
+/* ---------- Export ---------- */
+
+function wireExport() {
+  els.exportQuality.addEventListener('input', () => {
+    els.exportQualityOut.textContent = (Number(els.exportQuality.value) / 100).toFixed(2);
+  });
+  els.exportFormat.addEventListener('change', () => {
+    const fmt = els.exportFormat.value;
+    els.exportQualityRow.style.display = (fmt === 'jpg' || fmt === 'webp') ? '' : 'none';
+  });
+  els.btnExport.addEventListener('click', exportImage);
+}
+
+async function exportImage() {
+  if (!state.baseSource) return;
+  const result = await renderToCanvas();
+  if (!result) return;
+  const fmt = els.exportFormat.value;
+  const q = Number(els.exportQuality.value) / 100;
+  let mime, ext;
+  if (fmt === 'jpg') { mime = 'image/jpeg'; ext = 'jpg'; }
+  else if (fmt === 'png') { mime = 'image/png'; ext = 'png'; }
+  else { mime = 'image/webp'; ext = 'webp'; }
+  try {
+    const blob = await safeToBlob(result, mime, mime === 'image/png' ? undefined : q);
+    const base = state.baseFile ? state.baseFile.name : 'kiacos-edit';
+    downloadBlob(blob, swapExt(base, ext));
+    toast(tx('infoExported', 'Exported.'), 'success');
+  } catch (err) {
+    console.error(err);
+    toast(tx('errorExport', 'Export failed.'), 'error');
+  }
+}
+
+/* ---------- Render pipeline (async, micro-spinner, rAF yield) ---------- */
+
+function scheduleRerender() {
+  if (state.rafPending) return;
+  state.rafPending = true;
+  requestAnimationFrame(async () => {
+    state.rafPending = false;
+    await renderToDisplay();
+  });
+}
+
+async function renderToDisplay() {
+  if (!state.baseSource) return;
+  const canvas = await renderToCanvas();
+  if (!canvas) return;
+  const ctx = els.canvas.getContext('2d');
+  els.canvas.width = canvas.width;
+  els.canvas.height = canvas.height;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(canvas, 0, 0);
+  if (state.cropOverlay.active) positionCropOverlay();
+}
+
+async function renderToCanvas() {
+  if (!state.baseSource) return null;
+  if (state.isRendering) return null;
+  state.isRendering = true;
+  els.spinner.classList.add('is-visible');
+
+  try {
+    // Start with base
+    let cur = document.createElement('canvas');
+    cur.width = state.baseWidth;
+    cur.height = state.baseHeight;
+    cur.getContext('2d').drawImage(state.baseSource, 0, 0);
+
+    const active = state.ops.slice(0, state.cursor + 1);
+    let i = 0;
+    for (const op of active) {
+      cur = applyOp(cur, op);
+      i++;
+      if (i % 5 === 0) await new Promise(r => requestAnimationFrame(r));
+    }
+
+    // Apply text overlays last
+    if (state.textOverlays.length > 0) {
+      const ctx = cur.getContext('2d');
+      for (const t of state.textOverlays) {
+        ctx.save();
+        ctx.font = `${t.fontSize}px ${t.font}`;
+        ctx.fillStyle = t.color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.4)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(t.text, t.x * cur.width, t.y * cur.height);
+        ctx.restore();
+      }
+    }
+
+    return cur;
+  } finally {
+    state.isRendering = false;
+    els.spinner.classList.remove('is-visible');
+  }
+}
+
+function applyOp(srcCanvas, op) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+
+  if (op.type === 'rotate90') {
+    const dst = document.createElement('canvas');
+    dst.width = h; dst.height = w;
+    const ctx = dst.getContext('2d');
+    ctx.translate(h / 2, w / 2);
+    ctx.rotate((op.dir > 0 ? 90 : -90) * Math.PI / 180);
+    ctx.drawImage(srcCanvas, -w / 2, -h / 2);
+    return dst;
+  }
+  if (op.type === 'flip') {
+    const dst = document.createElement('canvas');
+    dst.width = w; dst.height = h;
+    const ctx = dst.getContext('2d');
+    if (op.axis === 'h') { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    else { ctx.translate(0, h); ctx.scale(1, -1); }
+    ctx.drawImage(srcCanvas, 0, 0);
+    return dst;
+  }
+  if (op.type === 'crop') {
+    const { top, right, bottom, left } = op.params;
+    const sx = Math.round(w * left);
+    const sy = Math.round(h * top);
+    const sw = Math.max(1, Math.round(w * (1 - left - right)));
+    const sh = Math.max(1, Math.round(h * (1 - top - bottom)));
+    const dst = document.createElement('canvas');
+    dst.width = sw; dst.height = sh;
+    dst.getContext('2d').drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    return dst;
+  }
+  if (op.type === 'resize') {
+    const dst = document.createElement('canvas');
+    dst.width = op.params.w;
+    dst.height = op.params.h;
+    const ctx = dst.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(srcCanvas, 0, 0, op.params.w, op.params.h);
+    return dst;
+  }
+  if (op.type === 'filter') {
+    return applyFilterPreset(srcCanvas, op.params.name);
+  }
+  if (op.type === 'color') {
+    return applyColor(srcCanvas, op.params);
+  }
+  return srcCanvas;
+}
+
+function applyFilterPreset(srcCanvas, name) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  const dst = document.createElement('canvas');
+  dst.width = w; dst.height = h;
+  const ctx = dst.getContext('2d');
+
+  if (name === 'original' || !name) {
+    ctx.drawImage(srcCanvas, 0, 0);
+    return dst;
+  }
+
+  let filterStr = '';
+  switch (name) {
+    case 'bw':      filterStr = 'grayscale(1) contrast(1.05)'; break;
+    case 'sepia':   filterStr = 'sepia(0.85) saturate(1.1)'; break;
+    case 'vintage': filterStr = 'sepia(0.35) contrast(0.95) saturate(0.85) brightness(0.95)'; break;
+    case 'cool':    filterStr = 'hue-rotate(-10deg) saturate(1.1) brightness(1.02)'; break;
+    case 'warm':    filterStr = 'sepia(0.2) saturate(1.3) brightness(1.05)'; break;
+  }
+
+  if (SUPPORTS_FILTER && filterStr) {
+    ctx.filter = filterStr;
+    ctx.drawImage(srcCanvas, 0, 0);
+    return dst;
+  }
+
+  // Fallback: pixel pass for B&W (Safari iOS doesn't support ctx.filter on canvas).
+  ctx.drawImage(srcCanvas, 0, 0);
+  if (name === 'bw') {
+    try {
+      const id = ctx.getImageData(0, 0, w, h);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
+        d[i] = d[i + 1] = d[i + 2] = g;
+      }
+      ctx.putImageData(id, 0, 0);
+    } catch {}
+  }
+  return dst;
+}
+
+function applyColor(srcCanvas, params) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  const dst = document.createElement('canvas');
+  dst.width = w; dst.height = h;
+  const ctx = dst.getContext('2d');
+  const b = 1 + params.b / 100;
+  const c = 1 + params.c / 100;
+  const s = 1 + params.s / 100;
+
+  if (SUPPORTS_FILTER) {
+    ctx.filter = `brightness(${b}) contrast(${c}) saturate(${s})`;
+    ctx.drawImage(srcCanvas, 0, 0);
+    return dst;
+  }
+
+  ctx.drawImage(srcCanvas, 0, 0);
+  try {
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const bAdj = params.b * 2.55;
+    const cFactor = (259 * (params.c + 255)) / (255 * (259 - params.c));
+    for (let i = 0; i < d.length; i += 4) {
+      // brightness
+      let R = d[i] + bAdj;
+      let G = d[i + 1] + bAdj;
+      let B = d[i + 2] + bAdj;
+      // contrast
+      R = cFactor * (R - 128) + 128;
+      G = cFactor * (G - 128) + 128;
+      B = cFactor * (B - 128) + 128;
+      // saturation
+      const grey = R * 0.299 + G * 0.587 + B * 0.114;
+      R = grey + (R - grey) * s;
+      G = grey + (G - grey) * s;
+      B = grey + (B - grey) * s;
+      d[i] = clamp(R, 0, 255);
+      d[i + 1] = clamp(G, 0, 255);
+      d[i + 2] = clamp(B, 0, 255);
+    }
+    ctx.putImageData(id, 0, 0);
+  } catch {}
+  return dst;
+}
+
+function currentRenderDims() {
+  // Approximate current dims by replaying without expensive ops.
+  let w = state.baseWidth, h = state.baseHeight;
+  const active = state.ops.slice(0, state.cursor + 1);
+  for (const op of active) {
+    if (op.type === 'rotate90') { const t = w; w = h; h = t; }
+    else if (op.type === 'crop') {
+      const { top, right, bottom, left } = op.params;
+      w = Math.max(1, Math.round(w * (1 - left - right)));
+      h = Math.max(1, Math.round(h * (1 - top - bottom)));
+    } else if (op.type === 'resize') {
+      w = op.params.w; h = op.params.h;
+    }
+  }
+  return { w, h };
+}
+
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+/* ---------- Crop visual overlay ---------- */
+
+function ensureCropDom() {
+  if (state.cropEl) return;
+  const wrap = els.canvas.parentElement; // .editor-canvas-wrap
+  const root = document.createElement('div');
+  root.className = 'crop-overlay';
+  root.innerHTML = `
+    <div class="crop-overlay__rect">
+      <div class="crop-overlay__handle" data-h="nw"></div>
+      <div class="crop-overlay__handle" data-h="n"></div>
+      <div class="crop-overlay__handle" data-h="ne"></div>
+      <div class="crop-overlay__handle" data-h="e"></div>
+      <div class="crop-overlay__handle" data-h="se"></div>
+      <div class="crop-overlay__handle" data-h="s"></div>
+      <div class="crop-overlay__handle" data-h="sw"></div>
+      <div class="crop-overlay__handle" data-h="w"></div>
+    </div>
+  `;
+  root.style.display = 'none';
+  wrap.appendChild(root);
+  state.cropEl = root;
+  attachCropDragHandlers(root);
+}
+
+function activateCropOverlay() {
+  if (!state.baseSource) return;
+  ensureCropDom();
+  const W = els.canvas.width, H = els.canvas.height;
+  state.cropOverlay.active = true;
+  state.cropOverlay.rect = { x: 0, y: 0, w: W, h: H };
+  state.cropEl.style.display = 'block';
+  positionCropOverlay();
+}
+
+function deactivateCropOverlay() {
+  state.cropOverlay.active = false;
+  state.cropOverlay.rect = null;
+  if (state.cropEl) state.cropEl.style.display = 'none';
+}
+
+function positionCropOverlay() {
+  if (!state.cropOverlay.active || !state.cropEl) return;
+  const canvasRect = els.canvas.getBoundingClientRect();
+  const wrap = state.cropEl.parentElement;
+  const wrapRect = wrap.getBoundingClientRect();
+  const cssX = canvasRect.left - wrapRect.left;
+  const cssY = canvasRect.top - wrapRect.top;
+  state.cropEl.style.position = 'absolute';
+  state.cropEl.style.left = cssX + 'px';
+  state.cropEl.style.top = cssY + 'px';
+  state.cropEl.style.width = canvasRect.width + 'px';
+  state.cropEl.style.height = canvasRect.height + 'px';
+  const ratioX = canvasRect.width / Math.max(1, els.canvas.width);
+  const ratioY = canvasRect.height / Math.max(1, els.canvas.height);
+  const r = state.cropOverlay.rect;
+  const rectEl = state.cropEl.querySelector('.crop-overlay__rect');
+  rectEl.style.left = (r.x * ratioX) + 'px';
+  rectEl.style.top = (r.y * ratioY) + 'px';
+  rectEl.style.width = (r.w * ratioX) + 'px';
+  rectEl.style.height = (r.h * ratioY) + 'px';
+}
+
+function syncCropInputsFromRect() {
+  if (!state.cropOverlay.active || !state.cropOverlay.rect) return;
+  const r = state.cropOverlay.rect;
+  const W = els.canvas.width, H = els.canvas.height;
+  els.cropTop.value    = Math.round((r.y / H) * 100);
+  els.cropLeft.value   = Math.round((r.x / W) * 100);
+  els.cropRight.value  = Math.round(((W - r.x - r.w) / W) * 100);
+  els.cropBottom.value = Math.round(((H - r.y - r.h) / H) * 100);
+}
+
+function syncRectFromCropInputs() {
+  if (!state.cropOverlay.active) return;
+  const W = els.canvas.width, H = els.canvas.height;
+  const t = clamp(Number(els.cropTop.value) || 0, 0, 49) / 100;
+  const l = clamp(Number(els.cropLeft.value) || 0, 0, 49) / 100;
+  const r = clamp(Number(els.cropRight.value) || 0, 0, 49) / 100;
+  const b = clamp(Number(els.cropBottom.value) || 0, 0, 49) / 100;
+  state.cropOverlay.rect = {
+    x: W * l,
+    y: H * t,
+    w: Math.max(10, W * (1 - l - r)),
+    h: Math.max(10, H * (1 - t - b)),
+  };
+  positionCropOverlay();
+}
+
+function attachCropDragHandlers(root) {
+  let drag = null;
+  const minSize = 10;
+  const onMove = (e) => {
+    if (!drag) return;
+    const canvasRect = els.canvas.getBoundingClientRect();
+    const ratioX = els.canvas.width / Math.max(1, canvasRect.width);
+    const ratioY = els.canvas.height / Math.max(1, canvasRect.height);
+    const dxImg = (e.clientX - drag.startX) * ratioX;
+    const dyImg = (e.clientY - drag.startY) * ratioY;
+    const W = els.canvas.width, H = els.canvas.height;
+    let { x, y, w, h } = drag.startRect;
+    if (drag.handle === 'move') {
+      x = clamp(x + dxImg, 0, W - w);
+      y = clamp(y + dyImg, 0, H - h);
+    } else {
+      const left = drag.handle.includes('w');
+      const right = drag.handle.includes('e');
+      const top = drag.handle.includes('n');
+      const bottom = drag.handle.includes('s');
+      if (left) {
+        const nx = clamp(x + dxImg, 0, x + w - minSize);
+        w = w + (x - nx); x = nx;
+      }
+      if (right) { w = clamp(w + dxImg, minSize, W - x); }
+      if (top) {
+        const ny = clamp(y + dyImg, 0, y + h - minSize);
+        h = h + (y - ny); y = ny;
+      }
+      if (bottom) { h = clamp(h + dyImg, minSize, H - y); }
+    }
+    state.cropOverlay.rect = { x, y, w, h };
+    positionCropOverlay();
+    syncCropInputsFromRect();
+  };
+  const onUp = () => {
+    drag = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+  };
+  root.addEventListener('pointerdown', (e) => {
+    if (!state.cropOverlay.active || !state.cropOverlay.rect) return;
+    const handle = e.target?.dataset?.h;
+    const isRectArea = e.target.classList?.contains('crop-overlay__rect');
+    if (!handle && !isRectArea) return;
+    e.preventDefault();
+    drag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startRect: { ...state.cropOverlay.rect },
+      handle: handle || 'move',
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+}
+
+/* ---------- Canvas pointer (text drag) ---------- */
+
+function wireCanvasPointerEvents() {
+  let drag = null;
+  els.canvas.addEventListener('pointerdown', (e) => {
+    if (state.cropOverlay.active) return;
+    if (!state.baseSource) return;
+    const hit = hitTestText(e);
+    if (!hit) return;
+    e.preventDefault();
+    drag = { id: hit.id, pointerId: e.pointerId };
+    state.draggingText = drag;
+    try { els.canvas.setPointerCapture(e.pointerId); } catch {}
+  });
+  els.canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const rect = els.canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const ov = state.textOverlays.find(t => t.id === drag.id);
+    if (!ov) return;
+    ov.x = clamp(x, 0, 1);
+    ov.y = clamp(y, 0, 1);
+    scheduleRerender();
+  });
+  const finish = () => {
+    if (!drag) return;
+    try { els.canvas.releasePointerCapture(drag.pointerId); } catch {}
+    drag = null;
+    state.draggingText = null;
+  };
+  els.canvas.addEventListener('pointerup', finish);
+  els.canvas.addEventListener('pointercancel', finish);
+
+  els.canvas.addEventListener('wheel', (e) => {
+    if (state.cropOverlay.active) return;
+    if (!state.baseSource) return;
+    const hit = hitTestText(e);
+    if (!hit) return;
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 1.08 : 1 / 1.08;
+    hit.fontSize = clamp(Math.round(hit.fontSize * step), 8, 400);
+    scheduleRerender();
+  }, { passive: false });
+
+}
+
+function hitTestText(e) {
+  if (state.textOverlays.length === 0) return null;
+  const rect = els.canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return null;
+  const nx = (e.clientX - rect.left) / rect.width;
+  const ny = (e.clientY - rect.top) / rect.height;
+  const ctx = els.canvas.getContext('2d');
+  for (let i = state.textOverlays.length - 1; i >= 0; i--) {
+    const ov = state.textOverlays[i];
+    ctx.save();
+    ctx.font = `${ov.fontSize}px ${ov.font}`;
+    const tw = ctx.measureText(ov.text).width;
+    const th = ov.fontSize;
+    ctx.restore();
+    const halfW = (tw / 2) / Math.max(1, els.canvas.width);
+    const halfH = (th / 2) / Math.max(1, els.canvas.height);
+    if (nx >= ov.x - halfW && nx <= ov.x + halfW && ny >= ov.y - halfH && ny <= ov.y + halfH) {
+      return ov;
+    }
+  }
+  return null;
+}
+
+export function isEditorRendering() { return state.isRendering; }

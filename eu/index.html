@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="eu" class="kf-loading">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#1A1A1A" />
+
+<title>Kiacos.fotos — Doako argazki-editorea, bihurgailua eta EXIF garbitzailea</title>
+<meta name="description" content="Lineako argazki-editorea, JPG/PNG/WebP/ICO bihurgailua eta EXIF garbitzailea Vinted, Wallapop eta eBay-n birsaltzeko. Erregistrorik gabe. % 100 zure nabigatzailean lokalki." />
+
+<link rel="canonical" href="https://fotos.kiacos.com/eu" />
+<link rel="alternate" hreflang="es" href="https://fotos.kiacos.com/es" />
+<link rel="alternate" hreflang="en" href="https://fotos.kiacos.com/en" />
+<link rel="alternate" hreflang="fr" href="https://fotos.kiacos.com/fr" />
+<link rel="alternate" hreflang="de" href="https://fotos.kiacos.com/de" />
+<link rel="alternate" hreflang="eu" href="https://fotos.kiacos.com/eu" />
+<link rel="alternate" hreflang="x-default" href="https://fotos.kiacos.com/es" />
+
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://fotos.kiacos.com/eu" />
+<meta property="og:title" content="Kiacos.fotos — Argazki-editorea, bihurgailua eta EXIF garbitzailea" />
+<meta property="og:description" content="Lineako argazki-editorea + JPG/PNG/WebP/ICO bihurgailua + bikoizte-kontrakoa. % 100 lokala." />
+<meta property="og:image" content="https://fotos.kiacos.com/og-image.png" />
+<meta property="og:locale" content="eu_ES" />
+<meta property="og:locale:alternate" content="es_ES" />
+<meta property="og:locale:alternate" content="en_US" />
+<meta property="og:locale:alternate" content="fr_FR" />
+<meta property="og:locale:alternate" content="de_DE" />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Kiacos.fotos — Editorea + Bihurgailua + Bikoizte-kontrakoa" />
+<meta name="twitter:description" content="Editatu argazkiak, bihurtu formatuak eta garbitu EXIFa zure nabigatzailean. % 100 doan eta pribatua." />
+<meta name="twitter:image" content="https://fotos.kiacos.com/og-image.png" />
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" />
+<link rel="stylesheet" href="/css/critical.css" />
+<link rel="preload" as="style" href="/css/base.css" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="preload" as="style" href="/css/components.css" onload="this.onload=null;this.rel='stylesheet'" />
+<noscript><link rel="stylesheet" href="/css/base.css" /><link rel="stylesheet" href="/css/components.css" /><style>.fk-reveal{opacity:1;transform:none}</style></noscript>
+
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebApplication",
+  "name":"Kiacos.fotos",
+  "url":"https://fotos.kiacos.com/eu",
+  "description":"Lineako argazki-editorea, JPG/PNG/WebP/ICO bihurgailua eta EXIF garbitzailea birsaltzaileentzat. % 100 lokala.",
+  "applicationCategory":"PhotoEditingApplication",
+  "operatingSystem":"Any (browser)",
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},
+  "inLanguage":"eu"
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {"@type":"Question","name":"Nire argazkiak zerbitzariren batera igotzen al dira?","acceptedAnswer":{"@type":"Answer","text":"Ez. Prozesamendua oso-osorik zure nabigatzailearen barruan gertatzen da HTML5-aren Canvas APIa erabiliz. Kiacos.fotos-ek ez du irudiak jasotzen dituen backendik, ezta telemetriarik ere: byte bakar bat ere ez da zure gailutik ateratzen, ez editatzean, ez formatuak bihurtzean, ezta bikoizte-kontrakoa aplikatzean ere. Zure pribatutasuna oso-osorik errespetatzen da une oro."}},
+    {"@type":"Question","name":"Zergatik aldatu behar ditut argazkiak Vinted, Wallapop edo eBayn berriz igo aurretik?","acceptedAnswer":{"@type":"Answer","text":"Plataforma horiek aztarna digital bat (hash) kalkulatzen dute irudi bakoitzeko eta jadanik indexatuta dauzkatenekin alderatzen dute. Argazki bera berriz argitaratzen baduzu, bikoiztutzat jotzen dute, iragarkia ezkutatu edo kontua muga dezakete. Kiacos.fotos-ek % 0,5–1 inguruko mozketa, ±0,5°-ko errotazioa, distira-doikuntza minimoak eta EXIF metadatuen ezabaketa aplikatzen ditu: begiarentzat ikusezinak, baina hash-a aldatzeko nahikoak."}},
+    {"@type":"Question","name":"Zertarako balio du ICO formatuak eta zergatik dauzka hainbat erresoluzio?","acceptedAnswer":{"@type":"Answer","text":"ICO fitxategi bat edukiontzia da, irudi beraren hainbat erresoluzio gordetzen dituena fitxategi bakar batean. Windows-ek aplikazio-ikonoetarako erabiltzen du, eta nabigatzaileek faviconetarako. Fitxa bateko ikonorako 16·32·48 pixel nahikoak dira. Windows-eko instalatzaile edo mahaigain-lasterbide baterako 256 pixeleko bertsioa gehitzen da. Kiacos.fotos-ek xedearen araberako preseta hautatzeko aukera ematen dizu modu errazean."}},
+    {"@type":"Question","name":"Argazkien jatorrizko kalitatea mantentzen al du?","acceptedAnswer":{"@type":"Answer","text":"Bai. JPEG formatura berriz kodetzeak 0,95eko kalitatea erabiltzen du, jatorrizkoaren ia bereizezina begi hutsez. WebPrentzat 0,60 eta 1,0 arteko kalitatea aukera dezakezu. PNG formatura bihurtzen baduzu, emaitza galerarik gabea da. Kiacos.fotos-ek segurtasunez mugatzen ditu irudi oso handiak (24 megapixel baino gehiago) eskala seguru batera, nabigatzailearen memoria mugikorretan ez asetzeko."}}
+  ]
+}
+</script>
+
+</head>
+<body
+  data-toast-success="Behar bezala egina"
+  data-toast-error="Errore bat gertatu da"
+  data-toast-warn-processing="Itxaron amaitu arte."
+  data-toast-warn-format="Formatu hau ez da onartzen."
+  data-toast-warn-size="Fitxategi handiegia (geh. 100 MB)."
+  data-toast-warn-zip-unavailable="ZIP ez dago erabilgarri. Erabili banakako botoiak."
+  data-toast-warn-crop-invalid="Mozketa-balioak handiegiak dira."
+  data-toast-warn-ico-sizes="Hautatu bereizmen bat gutxienez."
+  data-toast-info-individual="Prest. Sakatu Deskargatu txartel bakoitzean."
+  data-toast-info-zip-done="ZIPa deskargatuta:"
+  data-toast-info-exported="Irudia esportatuta."
+  data-toast-error-load-image="Ezin izan da irudia kargatu."
+  data-toast-error-export="Ezin izan da esportatu."
+  data-toast-error-processing="Ezin izan da prozesatu"
+  data-toast-error-unexpected="Ustekabeko errorea."
+  data-toast-status-pending="Zain"
+  data-toast-status-processing="Prozesatzen…"
+  data-toast-status-done="Prest"
+  data-toast-status-error="Errorea"
+  data-toast-btn-download="Deskargatu"
+  data-ad-grid-title="%n irudi ilaran"
+  data-ad-btn-process="Prozesatu eta deskargatu dena"
+  data-ad-btn-process-n="Prozesatu eta deskargatu %n irudi"
+  data-ad-processing="Prozesatzen…"
+  data-cv-grid-title="%n irudi ilaran"
+  data-cv-btn-process="Bihurtu eta deskargatu"
+  data-cv-btn-process-n="Bihurtu %n irudi"
+  data-cv-processing="Prozesatzen…"
+>
+
+<div class="global-progress" id="globalProgress" aria-hidden="true">
+  <div class="global-progress__bar" id="globalProgressBar"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header__left">
+      <a class="brand-chip" href="https://kiacos.com">← BY KIACOS</a>
+      <a class="brand-wordmark" href="./">fotos.kiacos.com</a>
+    </div>
+    <div class="app-header__controls">
+      <span class="fk-badge">100 % LOCAL</span>
+      <div class="menu">
+        <button type="button" id="langTrigger" class="btn--icon" aria-haspopup="true" aria-label="Hizkuntza">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <div class="menu__panel" role="menu">
+            <button class="menu__item" type="button" data-lang="es"><span class="menu__code">ES</span>Español</button>
+            <button class="menu__item" type="button" data-lang="en"><span class="menu__code">EN</span>English</button>
+            <button class="menu__item" type="button" data-lang="fr"><span class="menu__code">FR</span>Français</button>
+            <button class="menu__item" type="button" data-lang="de"><span class="menu__code">DE</span>Deutsch</button>
+            <button class="menu__item is-current" type="button" data-lang="eu"><span class="menu__code">EU</span>Euskara</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-hero">
+    <p class="kicker">01 — Tresna</p>
+    <h1 class="page-hero__title">Ezta fitxategi bat ere ez da zure gailutik ateratzen.</h1>
+    <p class="page-hero__lead">Argazki-editorea, JPG/PNG/WebP/ICO bihurgailua eta EXIF garbitzailea. Dena zure nabigatzailean exekutatzen da, erregistrorik gabe.</p>
+  </div>
+
+  <!-- TABS NAV -->
+  <nav class="tabs-nav" role="tablist" aria-label="Tresnak">
+    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="antidup" aria-selected="true">Bikoizte-kontrakoa</button>
+    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="editor" aria-selected="false">Editorea</button>
+    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="converter" aria-selected="false">Bihurgailua</button>
+  </nav>
+
+  <!-- TAB: ANTIDUP -->
+  <section class="tab-panel is-active" data-tab="antidup" role="tabpanel" aria-label="Bikoizte-kontrakoa">
+    <div class="card">
+      <div class="dropzone" id="adDropzone" role="button" tabindex="0" aria-label="Arrastatu argazkiak hona edo sakatu hautatzeko">
+        <div class="dropzone__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <p class="dropzone__title">Arrastatu argazkiak hona</p>
+        <p class="dropzone__hint">edo sakatu hautatzeko · JPG, PNG, WebP · gehienez 100 MB bakoitza</p>
+      </div>
+      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+    </div>
+
+    <div class="card">
+      <div class="card__head" id="adOptionsHead" tabindex="0" role="button" aria-expanded="true" aria-controls="adOptionsBody" style="cursor:pointer;user-select:none;">
+        <p class="card__title">Prozesatze-aukerak</p>
+        <svg id="adOptionsChevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform var(--fk-base) var(--fk-ease);color:var(--fk-muted)"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="options-body" id="adOptionsBody">
+        <div class="opt-group">
+          <h3 class="opt-group__title">Ezinbestekoak</h3>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Metadatuak garbitu</span>
+              <span class="opt__hint">EXIF, GPS, kamera-eredua kentzen ditu</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptExif" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Fitxategiak berrizendatu</span>
+              <span class="opt__hint">Ausazko img_XXXXX.jpg</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptRename" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Ausazko mozketa</span>
+              <span class="opt__hint">% 1–3 ertz bakoitzeko</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptCrop" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Distira / kontrastea / saturazioa</span>
+              <span class="opt__hint">Aldakuntza % 0,5–1,5</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptColor" checked /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Zarata digitala</span>
+              <span class="opt__hint">Hauteman ezineko pikorra ±3 RGB</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptNoise" checked /><span class="switch__slider"></span></label>
+          </div>
+        </div>
+        <div class="opt-group">
+          <h3 class="opt-group__title">Aurreratuak</h3>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Ispilu horizontala</span>
+              <span class="opt__hint">Irudia iraultzen du (kontuz testu edo logoekin)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptMirror" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Errotazio minimoa</span>
+              <span class="opt__hint">0,2–0,5°, antzemanezina</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptRotateMin" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Tenperatura iragazkia</span>
+              <span class="opt__hint">Apur bat beroagoa edo hotzagoa</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptTemp" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">Formatu aldaketa</span>
+              <span class="opt__hint">JPG↔PNG eta % 94 konpresioa</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptFormat" /><span class="switch__slider"></span></label>
+          </div>
+          <div class="opt">
+            <div class="opt__text">
+              <span class="opt__label">ICC profila garbitu</span>
+              <span class="opt__hint">Kapsulatutako kolore profila ezabatzen du</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="adOptIcc" /><span class="switch__slider"></span></label>
+          </div>
+        </div>
+        <div class="seg">
+          <p class="seg__title">Deskarga modua</p>
+          <div class="seg__group" role="radiogroup" aria-label="Deskarga modua">
+            <div class="seg__opt"><input type="radio" name="adDlMode" id="adDlZip" value="zip" checked /><label for="adDlZip">ZIP bakarra</label></div>
+            <div class="seg__opt"><input type="radio" name="adDlMode" id="adDlIndividual" value="individual" /><label for="adDlIndividual">Banakako botoiak</label></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="adGridCard" style="display:none">
+      <div class="card__head">
+        <p class="card__title" id="adGridTitle">0 irudi ilaran</p>
+        <button class="btn btn--ghost btn--small" id="adBtnClear" type="button">Hustu</button>
+      </div>
+      <div class="img-grid" id="adImgGrid"></div>
+    </div>
+
+    <div class="cta-row">
+      <button class="cta" id="adBtnProcess" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="adCtaLabel">Prozesatu eta deskargatu dena</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB: EDITOR -->
+  <section class="tab-panel" data-tab="editor" role="tabpanel" aria-label="Editorea">
+    <div class="editor-grid">
+      <div class="editor-stage" id="edStage">
+        <div class="dropzone" id="edDropzone" role="button" tabindex="0" aria-label="Kargatu irudi bat editatzeko">
+          <div class="dropzone__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </div>
+          <p class="dropzone__title">Kargatu irudi bat editatzeko</p>
+          <p class="dropzone__hint">JPG, PNG, WebP · gehienez 100 MB</p>
+        </div>
+        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" />
+        <div class="editor-canvas-wrap">
+          <p class="editor-empty" id="edEmpty">Kargatu irudi bat editatzen hasteko.</p>
+          <canvas id="edCanvas" style="display:none"></canvas>
+          <div class="editor-spinner" id="edSpinner" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <aside class="editor-panel" id="edToolbar" aria-label="Edizio tresnak">
+        <details class="editor-panel__group" open>
+          <summary>Eraldatu</summary>
+          <div class="editor-panel__body">
+            <div class="editor-tool-grid">
+              <button type="button" class="editor-tool-btn" id="edRotL" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>
+                Biratu Ezk
+              </button>
+              <button type="button" class="editor-tool-btn" id="edRotR" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 4v5h-5"/></svg>
+                Biratu Esk
+              </button>
+              <button type="button" class="editor-tool-btn" id="edFlipH" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+                Ispilu H
+              </button>
+              <button type="button" class="editor-tool-btn" id="edFlipV" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>
+                Ispilu B
+              </button>
+              <button type="button" class="editor-tool-btn" id="edCrop" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+                Moztu
+              </button>
+              <button type="button" class="editor-tool-btn" id="edResize" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                Tamaina
+              </button>
+              <button type="button" class="editor-tool-btn" id="edText" disabled style="grid-column:1/-1">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+                Gehitu testua
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Kolorea</summary>
+          <div class="editor-panel__body">
+            <div class="slider-row">
+              <span class="slider-row__label">Distira</span>
+              <input type="range" id="edSliderB" min="-100" max="100" value="0" disabled />
+              <output class="slider-row__value" id="edOutB">0</output>
+            </div>
+            <div class="slider-row">
+              <span class="slider-row__label">Kontrastea</span>
+              <input type="range" id="edSliderC" min="-100" max="100" value="0" disabled />
+              <output class="slider-row__value" id="edOutC">0</output>
+            </div>
+            <div class="slider-row">
+              <span class="slider-row__label">Saturazioa</span>
+              <input type="range" id="edSliderS" min="-100" max="100" value="0" disabled />
+              <output class="slider-row__value" id="edOutS">0</output>
+            </div>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Iragazkiak</summary>
+          <div class="editor-panel__body">
+            <div class="ico-presets" id="edChips">
+              <button type="button" class="chip is-active" data-filter="original">Jatorrizkoa</button>
+              <button type="button" class="chip" data-filter="bw">Z&amp;B</button>
+              <button type="button" class="chip" data-filter="sepia">Sepia</button>
+              <button type="button" class="chip" data-filter="vintage">Vintage</button>
+              <button type="button" class="chip" data-filter="cool">Hotza</button>
+              <button type="button" class="chip" data-filter="warm">Beroa</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Historia</summary>
+          <div class="editor-panel__body">
+            <div class="editor-history">
+              <button type="button" class="editor-tool-btn" id="edUndo" disabled>Desegin</button>
+              <button type="button" class="editor-tool-btn" id="edRedo" disabled>Berregin</button>
+              <button type="button" class="editor-tool-btn" id="edReset" disabled>Berrezarri</button>
+            </div>
+            <p class="editor-hint">Lasterbideak: Ctrl+Z / Ctrl+Y</p>
+          </div>
+        </details>
+
+        <details class="editor-panel__group" open>
+          <summary>Esportatu</summary>
+          <div class="editor-panel__body">
+            <div class="field">
+              <span class="field__label">Formatua</span>
+              <select id="edExportFormat" class="select">
+                <option value="jpg">JPG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </div>
+            <div class="slider-row" id="edExportQualityRow">
+              <span class="slider-row__label">Kalitatea</span>
+              <input type="range" id="edExportQuality" min="60" max="100" value="92" />
+              <output class="slider-row__value" id="edExportQualityOut">0.92</output>
+            </div>
+            <button type="button" class="btn btn--primary btn--block" id="edBtnExport" disabled>Esportatu irudia</button>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- TAB: CONVERTER -->
+  <section class="tab-panel" data-tab="converter" role="tabpanel" aria-label="Bihurgailua">
+    <div class="card">
+      <div class="dropzone" id="cvDropzone" role="button" tabindex="0" aria-label="Arrastatu irudiak bihurtzeko">
+        <div class="dropzone__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </div>
+        <p class="dropzone__title">Arrastatu irudiak bihurtzeko</p>
+        <p class="dropzone__hint">JPG, PNG, WebP · gehienez 100 MB bakoitza · irteera JPG / PNG / WebP / ICO</p>
+      </div>
+      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <p class="card__title">Bihurketa-aukerak</p>
+      </div>
+      <div class="converter-options">
+        <div class="field">
+          <span class="field__label">Irteerako formatua</span>
+          <select id="cvFormat" class="select">
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP</option>
+            <option value="ico">ICO (Windows ikonoa / favicon)</option>
+          </select>
+        </div>
+        <div class="slider-row" id="cvQualityRow">
+          <span class="slider-row__label">Kalitatea</span>
+          <input type="range" id="cvQuality" min="60" max="100" value="92" />
+          <output class="slider-row__value" id="cvQualityOut">0.92</output>
+        </div>
+        <div id="cvIcoSizes" style="display:none">
+          <span class="field__label">ICO bereizmenak</span>
+          <div class="ico-presets" id="cvIcoPresets" role="radiogroup" aria-label="ICO bereizmen presetak">
+            <button type="button" class="chip is-active" data-ico-preset="favicon">Web-rako favicon · 16·32·48</button>
+            <button type="button" class="chip" data-ico-preset="windows">Windows ikonoa · 16·32·48·256</button>
+            <button type="button" class="chip" data-ico-preset="all">Guztiak · 16·32·48·64·256</button>
+            <button type="button" class="chip" data-ico-preset="custom">Pertsonalizatu</button>
+          </div>
+          <div class="ico-custom" id="cvIcoCustom" hidden>
+            <div class="ico-custom__grid">
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco16" value="16" checked /> 16 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco32" value="32" checked /> 32 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco48" value="48" checked /> 48 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco64" value="64" /> 64 px</label>
+              <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco256" value="256" checked /> 256 px</label>
+            </div>
+          </div>
+          <p class="ico-help">ICO fitxategi batek irudi beraren hainbat erresoluzio gordetzen ditu edukiontzi bakar batean. Hautatu preseta xedearen arabera: webgune baten faviconerako 16·32·48 nahikoa da; Windows-eko aplikazio ikonoek 256 ere izaten dute.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="cvGridCard" style="display:none">
+      <div class="card__head">
+        <p class="card__title" id="cvGridTitle">0 irudi ilaran</p>
+        <button class="btn btn--ghost btn--small" id="cvBtnClear" type="button">Hustu</button>
+      </div>
+      <div class="img-grid" id="cvImgGrid"></div>
+    </div>
+
+    <div class="cta-row">
+      <button class="cta" id="cvBtnProcess" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="cvCtaLabel">Bihurtu eta deskargatu</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- AD SLOT INLINE -->
+  <aside class="ads-slot ads-slot--banner" data-slot="banner" data-ad-format="auto" aria-label="Publizitate-gunea">
+    <span class="ads-placeholder">Publizitate-gunea</span>
+  </aside>
+
+  <!-- SEO CONTENT (anti-thin-content for AdSense) -->
+  <section class="content-section fk-reveal">
+    <p class="kicker">02 — Gida</p>
+    <h2>Gida azkarra: nola saihestu bikoizteagatiko blokeoa</h2>
+    <p>Vinted, Wallapop eta eBay-k irudi bakoitzaren hash-a kalkulatzen dute eta bikoiztuak blokeatzen. Kiacos.fotos-ek aldaketa minimo ikusezinak egiten ditu hash-a aldatzeko.</p>
+    <ul class="fk-check-list">
+      <li class="fk-check fk-reveal"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Igo aurretik editatu:</b> % 1eko mozketa, 0,5°-ko errotazioa eta distira aldaketa hash-a aldatzen dute, irudia aldatu gabe.</span></li>
+      <li class="fk-check fk-reveal fk-check--struck"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>EXIF garbitu:</b> GPS kokapena, gailuaren modeloa eta data ezabatzen dira birkodetzean.</span></li>
+      <li class="fk-check fk-reveal"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Formatua:</b> JPG 0,92–0,95 estandar unibertsala da. WebP-k hobeto konprimatzen du. PNG gardentasunerako soilik.</span></li>
+    </ul>
+  </section>
+
+  <section class="content-section faq fk-reveal" id="faq">
+    <p class="kicker">03 — Galderak</p>
+    <h2>Ohiko galderak</h2>
+    <details>
+      <summary>Nire argazkiak zerbitzariren batera igotzen al dira?</summary>
+      <p>Ez. Prozesamendua oso-osorik zure nabigatzailearen barruan gertatzen da HTML5-aren Canvas APIa erabiliz. Kiacos.fotos-ek ez du irudiak jasotzen dituen backendik, ezta telemetriarik ere: byte bakar bat ere ez da zure gailutik ateratzen, ez editatzean, ez formatuak bihurtzean, ezta bikoizte-kontrakoa aplikatzean ere. Zure pribatutasuna oso-osorik errespetatzen da une oro.</p>
+    </details>
+    <details>
+      <summary>Zergatik aldatu behar ditut argazkiak Vinted, Wallapop edo eBayn berriz igo aurretik?</summary>
+      <p>Plataforma horiek aztarna digital bat (hash) kalkulatzen dute irudi bakoitzeko eta jadanik indexatuta dauzkatenekin alderatzen dute. Argazki bera berriz argitaratzen baduzu, bikoiztutzat jotzen dute, iragarkia ezkutatu edo kontua muga dezakete. Kiacos.fotos-ek % 0,5–1 inguruko mozketa, ±0,5°-ko errotazioa, distira-doikuntza minimoak eta EXIF metadatuen ezabaketa aplikatzen ditu: begiarentzat ikusezinak, baina hash-a aldatzeko nahikoak.</p>
+    </details>
+    <details>
+      <summary>Zertarako balio du ICO formatuak eta zergatik dauzka hainbat erresoluzio?</summary>
+      <p>ICO fitxategi bat edukiontzia da, irudi beraren hainbat erresoluzio gordetzen dituena fitxategi bakar batean. Windows-ek aplikazio-ikonoetarako erabiltzen du, eta nabigatzaileek faviconetarako. Fitxa bateko ikonorako 16·32·48 pixel nahikoak dira. Windows-eko instalatzaile edo mahaigain-lasterbide baterako 256 pixeleko bertsioa gehitzen da. Kiacos.fotos-ek xedearen araberako preseta hautatzeko aukera ematen dizu modu errazean.</p>
+    </details>
+    <details>
+      <summary>Argazkien jatorrizko kalitatea mantentzen al du?</summary>
+      <p>Bai. JPEG formatura berriz kodetzeak 0,95eko kalitatea erabiltzen du, jatorrizkoaren ia bereizezina begi hutsez. WebPrentzat 0,60 eta 1,0 arteko kalitatea aukera dezakezu. PNG formatura bihurtzen baduzu, emaitza galerarik gabea da. Kiacos.fotos-ek segurtasunez mugatzen ditu irudi oso handiak (24 megapixel baino gehiago) eskala seguru batera, nabigatzailearen memoria mugikorretan ez asetzeko.</p>
+    </details>
+  </section>
+
+  <aside class="ads-slot ads-slot--inline" data-slot="footer" data-ad-format="auto" aria-label="Publizitate-gunea">
+    <span class="ads-placeholder">Publizitate-gunea</span>
+  </aside>
+
+  <footer class="app-footer">
+    <div class="app-footer__links">
+      <a href="/eu/baldintzak/">Baldintzak</a>
+      <span class="sep">·</span>
+      <a href="/eu/pribatutasuna/">Pribatutasuna</a>
+      <span class="sep">·</span>
+      <a href="https://kiacos.com" target="_blank" rel="noopener noreferrer">← Itzuli Kiacos-era</a>
+    </div>
+    <p class="app-footer__note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Ezta fitxategi bat ere ez da zure gailutik ateratzen · Prozesatzea % 100 lokala
+    </p>
+  </footer>
+
+</div>
+
+<!-- Toasts -->
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<!-- Modals -->
+<div class="modal-backdrop" id="edCropModal" role="dialog" aria-modal="true" aria-labelledby="edCropTitle">
+  <div class="modal">
+    <h3 id="edCropTitle">Moztu irudia</h3>
+    <p style="color:var(--fk-muted);margin-top:0">Ertz bakoitzean moztu beharreko ehunekoa.</p>
+    <div class="modal__row">
+      <label>Goian (%)<input type="number" id="edCropTop" min="0" max="49" value="0" step="1" /></label>
+      <label>Eskuinean (%)<input type="number" id="edCropRight" min="0" max="49" value="0" step="1" /></label>
+    </div>
+    <div class="modal__row">
+      <label>Behean (%)<input type="number" id="edCropBottom" min="0" max="49" value="0" step="1" /></label>
+      <label>Ezkerrean (%)<input type="number" id="edCropLeft" min="0" max="49" value="0" step="1" /></label>
+    </div>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="edBtnCropCancel">Utzi</button>
+      <button class="btn btn--primary" type="button" id="edBtnCropApply">Aplikatu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="edResizeModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Tamaina aldatu</h3>
+    <div class="modal__row">
+      <label>Zabalera (px)<input type="number" id="edResizeW" min="1" max="12000" value="1024" /></label>
+      <label>Altuera (px)<input type="number" id="edResizeH" min="1" max="12000" value="1024" /></label>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--fk-muted);margin:0 0 8px"><input type="checkbox" id="edResizeLock" checked /> Mantendu proportzioa</label>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="edBtnResizeCancel">Utzi</button>
+      <button class="btn btn--primary" type="button" id="edBtnResizeApply">Aplikatu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="edTextModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Gehitu testua</h3>
+    <div class="modal__row" style="flex-direction:column">
+      <label>Testua<input type="text" id="edTextInput" maxlength="120" /></label>
+    </div>
+    <div class="modal__row">
+      <label>Tamaina (px)<input type="number" id="edTextSize" min="8" max="400" value="48" /></label>
+      <label>Kolorea<input type="color" id="edTextColor" value="#ffffff" /></label>
+    </div>
+    <div class="modal__row">
+      <label style="flex:1">Letra
+        <select id="edTextFont">
+          <option value="Inter, system-ui, sans-serif">Sans</option>
+          <option value="Georgia, 'Times New Roman', serif">Serif</option>
+          <option value="'Courier New', monospace">Mono</option>
+          <option value="Impact, 'Arial Black', sans-serif">Inpaktua</option>
+          <option value="'Arial Black', sans-serif">Lodia</option>
+          <option value="'Brush Script MT', cursive">Etzana</option>
+        </select>
+      </label>
+    </div>
+    <p class="opt__hint" style="margin:6px 0 0">Aholkua: testuaren gainean gurpila erabili handitzeko edo txikitzeko.</p>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="edBtnTextCancel">Utzi</button>
+      <button class="btn btn--primary" type="button" id="edBtnTextApply">Gehitu</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

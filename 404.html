@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>404 — Kiacos.fotos</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#1A1A1A" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" />
+<style>
+  :root {
+    --fk-bg: #1A1A1A;
+    --fk-text: #F3F2F2;
+    --fk-muted: #9B9797;
+    --fk-accent: #FF7A45;
+    --fk-on-accent: #1A1A1A;
+    --fk-accent-press: #DD2B0F;
+    --fk-r-pill: 999px;
+    --fk-ease: cubic-bezier(.2, 1, .3, 1);
+    --fk-fast: 180ms;
+    --fk-font: 'Archivo', system-ui, -apple-system, sans-serif;
+  }
+  body {
+    margin: 0;
+    background: var(--fk-bg);
+    color: var(--fk-text);
+    font: 400 16.5px/1.55 var(--fk-font);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; text-align: center; padding: 20px;
+  }
+  .box { max-width: 520px; }
+  .kicker {
+    font: 800 10px/1 var(--fk-font);
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--fk-accent);
+    margin: 0 0 12px;
+  }
+  h1 {
+    font: 800 clamp(36px, 4.2vw, 58px)/0.95 var(--fk-font);
+    letter-spacing: -.04em;
+    margin: 0 0 16px;
+  }
+  p { color: var(--fk-muted); margin: 0 0 26px; }
+  a {
+    display: inline-flex; align-items: center; gap: 9px;
+    font: 700 15px/1 var(--fk-font);
+    padding: 16px 24px;
+    border-radius: var(--fk-r-pill);
+    background: var(--fk-text); color: var(--fk-bg);
+    text-decoration: none;
+    transition: background var(--fk-fast) var(--fk-ease), color var(--fk-fast) var(--fk-ease);
+  }
+  a:hover  { background: var(--fk-accent); color: var(--fk-on-accent); }
+  a:active { background: var(--fk-accent-press); color: #fff; }
+  a:focus-visible { outline: 2px solid var(--fk-accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="box">
+  <p class="kicker">404</p>
+  <h1>Aquí no hay nada.</h1>
+  <p>Page not found · Página no encontrada · Page introuvable · Seite nicht gefunden · Orria ez da aurkitu</p>
+  <a href="/">Volver / Back</a>
+</div>
+</body>
+</html>

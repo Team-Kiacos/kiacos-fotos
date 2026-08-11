@@ -1,0 +1,17 @@
+{
+  "name": "Kiacos.fotos",
+  "short_name": "Kiacos.fotos",
+  "description": "Photo editor, format converter, and EXIF cleaner. 100% local in your browser.",
+  "start_url": "/es/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1A1A1A",
+  "theme_color": "#1A1A1A",
+  "lang": "es",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon.ico", "sizes": "16x16 32x32 48x48", "type": "image/x-icon" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

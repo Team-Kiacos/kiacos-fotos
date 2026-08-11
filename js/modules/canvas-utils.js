@@ -1,0 +1,184 @@
+/* ============================================================
+   canvas-utils.js — shared image / canvas helpers.
+   ============================================================ */
+
+export const MAX_BYTES = 100 * 1024 * 1024;
+export const MAX_PIXELS = 24_000_000;
+export const MAX_SIDE_SAFE = 4000;
+export const STREAM_THRESHOLD = 40;
+export const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+export const JSZIP_CDN = '/js/vendor/jszip-3.10.1.min.js';
+
+export const SUPPORTS_FILTER = (() => {
+  try {
+    const c = document.createElement('canvas').getContext('2d');
+    c.filter = 'brightness(1.01)';
+    return c.filter !== 'none' && c.filter !== '';
+  } catch { return false; }
+})();
+
+export const uid = () => Math.random().toString(36).slice(2, 11);
+export const rnd = (min, max) => Math.random() * (max - min) + min;
+export const randInt = (min, max) => Math.floor(rnd(min, max + 1));
+export const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+export function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/**
+ * Load a File as ImageBitmap (preferred) or HTMLImageElement (fallback).
+ * Returns {source, width, height, dispose()} — caller MUST call dispose to free memory.
+ */
+export async function loadImageSource(file) {
+  let bitmap = null;
+  if (typeof createImageBitmap === 'function') {
+    try { bitmap = await createImageBitmap(file); } catch { bitmap = null; }
+  }
+  if (bitmap) {
+    return {
+      source: bitmap,
+      width: bitmap.width,
+      height: bitmap.height,
+      dispose() { if (bitmap.close) bitmap.close(); },
+    };
+  }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  await new Promise((res, rej) => {
+    img.onload = res;
+    img.onerror = () => rej(new Error('decode-error'));
+    img.src = url;
+  });
+  return {
+    source: img,
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+    dispose() { img.src = ''; URL.revokeObjectURL(url); },
+  };
+}
+
+/**
+ * Compute downscale factor if image exceeds MAX_PIXELS (Safari iOS RAM guard).
+ */
+export function computeSafeScale(width, height) {
+  if (width * height <= MAX_PIXELS) return 1;
+  return MAX_SIDE_SAFE / Math.max(width, height);
+}
+
+/**
+ * canvas.toBlob wrapped in a Promise.
+ */
+export function safeToBlob(canvas, mime, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(b => b ? resolve(b) : reject(new Error('toblob-null')), mime, quality);
+  });
+}
+
+/**
+ * Get raw PNG bytes from a canvas (Uint8Array). Used by ICO encoder.
+ */
+export async function canvasToPngBytes(canvas) {
+  const blob = await safeToBlob(canvas, 'image/png');
+  const buf = await blob.arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+/**
+ * Download a Blob with a given filename.
+ */
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/**
+ * Lazy-load JSZip from CDN (5s timeout).
+ */
+let jszipPromise = null;
+export function loadJSZip() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  if (jszipPromise) return jszipPromise;
+  jszipPromise = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = JSZIP_CDN;
+    s.async = true;
+    let done = false;
+    const timeout = setTimeout(() => {
+      if (done) return;
+      done = true;
+      rej(new Error('jszip-timeout'));
+    }, 5000);
+    s.onload = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timeout);
+      if (window.JSZip) res(window.JSZip);
+      else rej(new Error('jszip-not-global'));
+    };
+    s.onerror = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timeout);
+      rej(new Error('jszip-load-error'));
+    };
+    document.head.appendChild(s);
+  }).catch(err => {
+    jszipPromise = null;
+    throw err;
+  });
+  return jszipPromise;
+}
+
+/**
+ * Read text from <body data-*> attribute (replacement for i18n.js).
+ * key 'success' → reads data-toast-success
+ */
+export function tx(key, fallback = '') {
+  const ds = document.body.dataset;
+  const dsKey = `toast${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+  return ds[dsKey] ?? fallback ?? key;
+}
+
+/**
+ * Toast helper. Reads container #toastStack.
+ */
+export function toast(msg, type = 'info', ttl = 4500) {
+  const stack = document.getElementById('toastStack');
+  if (!stack) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' toast--error' :
+                            type === 'warn' ? ' toast--warn' :
+                            type === 'success' ? ' toast--success' : '');
+  el.textContent = msg;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity 220ms ease';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 240);
+  }, ttl);
+}
+
+/**
+ * Swap or append extension on a filename.
+ */
+export function swapExt(name, newExt) {
+  const base = name.replace(/\.[a-z0-9]+$/i, '');
+  return `${base}.${newExt}`;
+}
+
+/**
+ * Generate unique random filename img_XXXXX.ext.
+ */
+export function uniqueName(used, ext = 'jpg') {
+  let n;
+  do { n = `img_${randInt(10000, 99999)}.${ext}`; } while (used.has(n));
+  return n;
+}

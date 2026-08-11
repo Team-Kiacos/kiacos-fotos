@@ -1,0 +1,301 @@
+/* ============================================================
+   Kiacos.fotos — critical CSS (inline-blocking)
+   Tema «Darkroom» · oscuro único.
+   Todo color/radio/duración sale de los tokens de abajo.
+   Naranja de la casa #FF7A45. NUNCA #EC3013 (Nexo) ni #7C3AED (Central).
+   ============================================================ */
+
+:root {
+  /* Fondos — de más hondo a más cercano */
+  --fk-void:      #141414; /* lienzo del editor, el punto más hondo */
+  --fk-bg:        #1A1A1A; /* fondo de página */
+  --fk-surface:   #242424; /* tarjetas, filas, chips */
+  --fk-surface-2: #2E2E2E; /* hover de superficie, campos */
+
+  /* Líneas */
+  --fk-hairline:  #3A3735; /* borde por defecto, 1px */
+  --fk-hairline-2:#4A4644; /* borde en hover / foco suave */
+
+  /* Texto */
+  --fk-text:      #F3F2F2; /* texto principal */
+  --fk-muted:     #9B9797; /* secundario, párrafos largos */
+  --fk-muted-2:   #7D7979; /* metadatos, deshabilitado (solo ≥18px o no esencial) */
+
+  /* Acento — naranja de la casa */
+  --fk-accent:      #FF7A45;
+  --fk-accent-hover:#FF563C;
+  --fk-accent-press:#DD2B0F;
+  --fk-accent-tint: rgba(255,122,69,.12); /* fondos tintados sobre oscuro */
+  --fk-on-accent:   #1A1A1A;              /* texto SOBRE el naranja: tinta, nunca blanco */
+  --fk-on-press:    #fff;                 /* única excepción: el instante de :active */
+
+  /* Semánticos (usar con cuentagotas) */
+  --fk-ok:   #34D399;
+  --fk-warn: #FBBF24;
+  --fk-err:  #FB7185;
+
+  /* Geometría */
+  --fk-r-chip:   10px;
+  --fk-r-control:14px;
+  --fk-r-card:   18px;
+  --fk-r-panel:  28px;
+  --fk-r-pill:   999px;
+
+  /* Espaciado */
+  --fk-1: 4px;  --fk-2: 8px;  --fk-3: 12px; --fk-4: 16px;
+  --fk-5: 20px; --fk-6: 26px; --fk-7: 40px; --fk-8: 64px;
+
+  /* Movimiento — una curva, tres duraciones */
+  --fk-ease: cubic-bezier(.2, 1, .3, 1);
+  --fk-fast: 180ms;  /* hover, tint, check */
+  --fk-base: 320ms;  /* aparición de panel, apertura */
+  --fk-slow: 800ms;  /* entrada al hacer scroll */
+  --fk-stagger:     .08s; /* escalonado entre hermanos que entran */
+  --fk-stagger-check: .15s; /* escalonado de la lista de comprobación */
+
+  /* Elevación — única sombra permitida: lo que flota de verdad */
+  --fk-float: 0 14px 40px rgba(0,0,0,.5);
+
+  /* Tablero de transparencia del lienzo (nunca blanco/gris claro) */
+  --fk-checker-a: #1F1F1F;
+  --fk-checker-b: #262626;
+
+  /* Velo sobre el lienzo: zona descartada del recorte, backdrop de modal, proceso */
+  --fk-scrim:        rgba(20,20,20,.68);
+  --fk-crop-guide:   rgba(255,122,69,.55);
+  --fk-crop-discard: var(--fk-scrim);
+
+  --fk-font: 'Archivo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Reset & base */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { color-scheme: dark; }
+body {
+  font: 400 16.5px/1.55 var(--fk-font);
+  background: var(--fk-bg);
+  color: var(--fk-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+
+/* Cortina de carga (anti-FOUC/CLS) — barra, nunca spinner */
+html.kf-loading body { visibility: hidden; }
+html.kf-loading::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--fk-bg);
+  z-index: 9999;
+}
+html.kf-loading::after {
+  content: '';
+  position: fixed;
+  top: 50%; left: 50%;
+  width: 160px; height: 8px;
+  margin: -4px 0 0 -80px;
+  border-radius: var(--fk-r-pill);
+  background: var(--fk-surface-2);
+  overflow: hidden;
+  z-index: 10000;
+  background-image: linear-gradient(90deg, var(--fk-accent), var(--fk-accent));
+  background-repeat: no-repeat;
+  background-size: 40% 100%;
+  animation: fk-sweep 1200ms var(--fk-ease) infinite;
+}
+@keyframes fk-sweep {
+  0%   { background-position: -45% 0; }
+  100% { background-position: 145% 0; }
+}
+
+/* Barra de progreso global */
+.global-progress {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--fk-surface-2);
+  z-index: 50;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--fk-fast) var(--fk-ease);
+}
+.global-progress.active { transform: scaleY(1); }
+.global-progress__bar {
+  height: 100%;
+  background: var(--fk-accent);
+  width: 0%;
+  transition: width var(--fk-fast) var(--fk-ease);
+}
+
+/* Shell */
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--fk-6) var(--fk-5) var(--fk-8);
+}
+@media (min-width: 768px) {
+  .wrap { padding: var(--fk-7) 32px 120px; }
+}
+
+/* ---------- Cabecera de la herramienta ---------- */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fk-3);
+  margin-bottom: var(--fk-6);
+  flex-wrap: wrap;
+}
+.app-header__left,
+.app-header__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--fk-3);
+}
+
+/* Chip de vuelta a la marca — obligatorio en las tres pieles */
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 10px/1 var(--fk-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fk-muted);
+  text-decoration: none;
+  padding: 7px 11px;
+  border: 1px solid var(--fk-hairline);
+  border-radius: var(--fk-r-pill);
+  transition: color var(--fk-fast) var(--fk-ease), border-color var(--fk-fast) var(--fk-ease);
+}
+.brand-chip:hover { color: var(--fk-accent); border-color: var(--fk-accent); }
+
+.brand-wordmark {
+  font: 700 12px/1 var(--fk-font);
+  letter-spacing: -.01em;
+  color: var(--fk-text);
+  text-decoration: none;
+  transition: color var(--fk-fast) var(--fk-ease);
+}
+.brand-wordmark:hover { color: var(--fk-accent); }
+
+/* Badge de contorno — ancla del argumento de privacidad, siempre visible */
+.fk-badge {
+  display: inline-flex;
+  align-items: center;
+  font: 600 10px/1 var(--fk-font);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fk-accent);
+  border: 1px solid var(--fk-accent);
+  padding: 6px 9px;
+  border-radius: var(--fk-r-pill);
+  white-space: nowrap;
+}
+
+/* ---------- Kicker · el sello del sistema ---------- */
+.kicker {
+  font: 800 10px/1 var(--fk-font);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--fk-accent);
+  margin: 0 0 var(--fk-3);
+}
+
+/* ---------- Hero ---------- */
+.page-hero { margin: 0 0 var(--fk-7); }
+.page-hero__title {
+  font: 800 clamp(36px, 4.2vw, 58px)/0.95 var(--fk-font);
+  letter-spacing: -.04em;
+  color: var(--fk-text);
+  margin: 0;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+.page-hero__lead {
+  font: 400 16.5px/1.55 var(--fk-font);
+  color: var(--fk-muted);
+  margin: var(--fk-4) 0 0;
+  max-width: 58ch;
+}
+
+/* ---------- Tabs ---------- */
+.tabs-nav {
+  display: flex;
+  gap: var(--fk-1);
+  padding: var(--fk-1);
+  background: var(--fk-surface);
+  border: 1px solid var(--fk-hairline);
+  border-radius: var(--fk-r-pill);
+  margin: 0 0 var(--fk-6);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-nav::-webkit-scrollbar { display: none; }
+.tabs-nav__btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px var(--fk-5);
+  background: transparent;
+  border: 0;
+  color: var(--fk-muted);
+  font: 600 11px/1 var(--fk-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border-radius: var(--fk-r-pill);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--fk-fast) var(--fk-ease), color var(--fk-fast) var(--fk-ease);
+}
+.tabs-nav__btn:hover { background: var(--fk-surface-2); color: var(--fk-text); }
+.tabs-nav__btn.is-active {
+  background: var(--fk-accent);
+  color: var(--fk-on-accent);
+}
+
+/* Paneles — siempre montados */
+.tab-panel { display: none; }
+.tab-panel.is-active { display: block; }
+
+/* ---------- Hueco de anuncios (reserva anti-CLS) ---------- */
+.ads-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fk-void);
+  border: 1px dashed var(--fk-hairline);
+  border-radius: var(--fk-r-control);
+  color: var(--fk-muted-2);
+  font: 600 10px/1 var(--fk-font);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin: var(--fk-6) 0;
+}
+.ads-slot--banner { min-height: 100px; width: 100%; }
+@media (min-width: 768px) { .ads-slot--banner { min-height: 120px; } }
+.ads-slot--inline { min-height: 90px; width: 100%; }
+
+/* ---------- Foco de teclado, en todo ---------- */
+:focus-visible {
+  outline: 2px solid var(--fk-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Entrada al hacer scroll ---------- */
+.fk-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--fk-slow) var(--fk-ease), transform var(--fk-slow) var(--fk-ease);
+}
+.fk-reveal.is-in { opacity: 1; transform: none; }
+
+/* ---------- Guardia de movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .fk-reveal { opacity: 1; transform: none; }
+}

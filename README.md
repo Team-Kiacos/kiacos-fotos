@@ -1,0 +1,137 @@
+# Kiacos.fotos
+
+Suite de imagen que se ejecuta entera en el navegador. Tres herramientas en una:
+
+1. **Anti-duplicado** — borra EXIF y aplica variación de píxel imperceptible para que una foto reutilizada no active la detección de duplicados de Vinted, Wallapop o eBay.
+2. **Editor** — recortar, rotar, espejar, redimensionar, sliders de brillo/contraste/saturación, presets de filtro, texto encima, deshacer/rehacer (pila de comandos, anti-OOM).
+3. **Conversor** — JPG ⇄ PNG ⇄ WebP + **ICO multi-resolución** (16/32/48/64/256 px en un fichero) para favicons e iconos de Windows.
+
+5 idiomas (ES / EN / FR / DE / EU), 100 % del procesamiento en el cliente. Subproducto de [Kiacos](https://kiacos.com).
+
+## Tema «Darkroom»
+
+Piel propia del producto, **oscuro único** — un editor de fotos con fondo claro falsea el color percibido de la imagen. Todo color, radio, sombra y duración sale de un token `--fk-*` en `css/critical.css`; no hay hexes sueltos en los componentes.
+
+| | |
+|---|---|
+| Fondos | `--fk-void #141414` (lienzo) → `--fk-bg #1A1A1A` (página) → `--fk-surface #242424` (tarjeta) → `--fk-surface-2 #2E2E2E` (campo) |
+| Líneas | `--fk-hairline #3A3735` a 1px · `--fk-hairline-2 #4A4644` en hover |
+| Texto | `--fk-text #F3F2F2` · `--fk-muted #9B9797` · `--fk-muted-2 #7D7979` (solo ≥18px o no esencial) |
+| Acento | **`--fk-accent #FF7A45`**, naranja de la casa. Encima siempre va tinta `--fk-on-accent #1A1A1A`, nunca blanco |
+| Radios | chip 10 · control 14 · card 18 · panel 28 · cápsula 999 |
+| Tipografía | **Archivo** (Google Fonts, variable), una sola familia |
+| Movimiento | curva única `cubic-bezier(.2,1,.3,1)` con 180 / 320 / 800 ms + `prefers-reduced-motion` |
+
+**Reglas que no se negocian:**
+
+- **No usar `#EC3013`** (es el rojo de Kiacos.nexo) ni **`#7C3AED`** (el violeta de Kiacos.central). Cada producto tiene su piel; solo comparten el sello «by kiacos».
+- Sobre oscuro **no se usan sombras para separar**: salto de tono + borde de 1px. La única sombra permitida es `--fk-float`, para lo que flota de verdad (menú, modal, toast).
+- El badge de contorno **100 % LOCAL** va en la cabecera y **siempre visible**: la privacidad es el argumento del producto.
+- El chip **← BY KIACOS** enlaza a `kiacos.com`. Es obligatorio en las tres pieles de producto: es lo que une los tres sitios.
+- La foto es lo único luminoso de la pantalla. Nada de marcos gruesos ni overlays de color sobre la imagen; el lienzo es `--fk-void` y la transparencia se dibuja con tablero de 8px `#1F1F1F`/`#262626`.
+
+Los logos raster de `public/` son de la piel anterior (violeta) y **no se referencian**: la cabecera es tipográfica (`fotos.kiacos.com` a 700/12px). Se conservan como fuente por si se rehacen en naranja.
+
+## Desarrollo local
+
+Los módulos ES y `fetch()` necesitan un servidor HTTP real — **abrir `index.html` por `file://` falla**.
+
+```bash
+npx serve .            # recomendado
+python -m http.server 8080
+```
+
+Luego `http://localhost:3000/es/` (o tu puerto).
+
+Sin paso de build. Sin `package.json`. Sin transpilación.
+
+## Estructura
+
+```
+.
+├── index.html                    # fallback i18n (redirige a /es/)
+├── {es,en,fr,de,eu}/index.html   # SEO + contenido + UI por idioma
+├── {es,en,fr,de,eu}/{privacidad,terminos}/  # legales por idioma
+├── 404.html, robots.txt, sitemap.xml, manifest.webmanifest
+├── favicon.svg
+├── css/
+│   ├── critical.css   # tokens + cortina + shell + tabs + reserva de anuncios (bloqueante)
+│   ├── base.css       # tipografía + tarjeta + dropzone + comprobaciones + FAQ (precargado)
+│   └── components.css # botones, sliders, tiles, toasts, editor, modales (precargado)
+├── js/
+│   ├── main.js        # bootstrap, router de pestañas, idioma, relleno de sliders, fadeUp
+│   ├── ads-loader.js  # inyección diferida de AdSense (inerte hasta poner el pub-ID)
+│   └── modules/
+│       ├── canvas-utils.js  # helpers compartidos
+│       ├── antidup.js       # pipeline anti-duplicado (borrado EXIF + jitter de píxel)
+│       ├── editor.js        # editor con pila de comandos (replay asíncrono, anti-OOM)
+│       ├── converter.js     # conversor multi-formato con ZIP por lotes
+│       └── ico.js           # codificador ICO (BMP <64px, PNG ≥64px, bytesInRes correcto)
+├── firebase.json, .firebaserc
+└── .github/workflows/deploy.yml
+```
+
+## i18n por subdirectorios físicos
+
+Cada idioma es un **HTML estático físico** (`/es/`, `/en/`…). Todo el SEO (títulos, descripciones, JSON-LD de FAQ, hreflang) está renderizado estáticamente — sin fetch de JS, sin hidratación. El crawler ve el HTML completo en el idioma del usuario.
+
+Las cadenas de UI (toasts, etiquetas de botón) también van en línea en cada HTML; el JS las lee de los atributos `<body data-toast-*="...">`. **No hay `/locales/` ni `i18n.js`.** Un cambio de copy se replica a mano en los 5.
+
+El selector de idioma de la cabecera conserva la pestaña actual vía hash: `/es/#converter` → EN → `/en/#converter`.
+
+## Editor anti-OOM
+
+Deshacer/rehacer guarda **metadatos JSON de comando** (rotate/flip/crop/filter/color/resize). El canvas se re-renderiza desde el único `ImageBitmap` base más la cadena de operaciones activas. La RAM se queda en ~50-100 MB sea cual sea la profundidad de la pila. El replay cede a `requestAnimationFrame` cada 5 operaciones y muestra una barra de proceso (nunca un spinner girando) para no congelar el hilo principal.
+
+## Anuncios (AdSense + CMP de Google)
+
+`js/ads-loader.js` tiene `PUBLISHER_ID = 'ca-pub-PENDING'` — en ese estado el script **no hace nada**. Los huecos del HTML se quedan como marcadores con `min-height` reservado (sin salto de layout al activarlos).
+
+Para encenderlos cuando AdSense apruebe el dominio:
+
+1. **Solicitar** AdSense para `fotos.kiacos.com` y esperar la aprobación.
+2. **Sustituir** `PUBLISHER_ID` en `js/ads-loader.js` por el `ca-pub-XXXXXXXXXX` real.
+3. **Activar** Privacidad y mensajes en [adsense.google.com](https://adsense.google.com/) → mensaje RGPD → «Gestionar sitios» → publicar para `fotos.kiacos.com`. Google inyecta su CMP certificado IAB TCF v2.2. **No montar un banner de cookies propio** — AdSense suspende cuentas por CMP no certificados en la UE.
+4. **Poner los IDs de hueco** en cada `<aside class="ads-slot" data-slot="..." data-ad-slot="...">` desde el panel de AdSense.
+
+## Despliegue en Firebase Hosting
+
+### Requisitos (una sola vez)
+
+1. **Sitio de Hosting** en la consola de Firebase: proyecto `kiacos-a4285`, Hosting → añadir sitio → `kiacos-fotos`.
+2. **Dominio propio** `fotos.kiacos.com`: consola → Hosting → sitio `kiacos-fotos` → añadir dominio; TXT de verificación y después los A/AAAA.
+3. **Secreto de CI**: `FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285` en Settings → Secrets de este repo, con la clave JSON de una cuenta de servicio con los roles **Firebase Hosting Admin** + **Cloud Run Viewer** en `kiacos-a4285`. Sin ese secreto el workflow se salta el despliegue y termina en verde.
+
+### Despliegue manual
+
+```bash
+npm install -g firebase-tools     # una vez
+firebase login                    # una vez
+firebase deploy --only hosting:kiacos-fotos --project kiacos-a4285
+```
+
+### CI
+
+`.github/workflows/deploy.yml` se dispara en cada push a `main` (y a mano con `workflow_dispatch`).
+
+## SEO
+
+- HTML estático por idioma (sin hidratación): el crawler ve el contenido de inmediato.
+- `<title>`, `<meta description>`, tarjetas OG/Twitter, JSON-LD `WebApplication` + `FAQPage` — todo por locale.
+- `hreflang` enlaza los 5 idiomas + `x-default → /es`.
+- `sitemap.xml` + `robots.txt` en la raíz.
+- `Cache-Control: immutable` en estáticos, `max-age=300 must-revalidate` en HTML/JSON vía cabeceras de `firebase.json`.
+- Cabeceras de seguridad: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP.
+
+## Privacidad
+
+Todo el procesamiento de canvas es local. Sin backend. Sin analítica. Sin telemetría. Sin `localStorage`. El EXIF se elimina al recodificar por canvas (JPEG calidad 0,95). La página carga únicamente:
+
+- CSS/JS/HTML propios.
+- Google Fonts (Archivo) con `preconnect` + `font-display: swap`.
+- JSZip 3.10 desde `js/vendor/`, cargado **solo** al pulsar una descarga ZIP.
+- (Futuro) el script de AdSense + el CMP de Google, **solo tras configurarlo a mano**.
+
+## Licencia
+
+Producto interno de Kiacos. Todos los derechos reservados.
