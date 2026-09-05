@@ -368,8 +368,25 @@ function wireKeyboard() {
     } else if (e.key === 'Escape' && state.selectedText) {
       state.selectedText = null;
       scheduleRerender();
+    } else if (state.selectedText && e.key.startsWith('Arrow')) {
+      // Colocar el texto con el ratón al píxel es incómodo; las flechas lo
+      // mueven fino (Mayús, a saltos de diez).
+      const paso = (e.shiftKey ? 10 : 1);
+      const dx = (e.key === 'ArrowRight' ? paso : e.key === 'ArrowLeft' ? -paso : 0);
+      const dy = (e.key === 'ArrowDown' ? paso : e.key === 'ArrowUp' ? -paso : 0);
+      if (!dx && !dy) return;
+      e.preventDefault();
+      nudgeSelectedText(dx, dy);
     }
   });
+}
+
+function nudgeSelectedText(dx, dy) {
+  const ov = activeTextOverlays().find(t => t.id === state.selectedText);
+  if (!ov) return;
+  ov.x = clamp(ov.x + dx / Math.max(1, els.canvas.width), 0, 1);
+  ov.y = clamp(ov.y + dy / Math.max(1, els.canvas.height), 0, 1);
+  scheduleRerender();
 }
 
 /* Un texto añadido solo se podía quitar con «Reiniciar», que además borraba

@@ -292,7 +292,7 @@
         <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" />
         <div class="editor-canvas-wrap">
           <p class="editor-empty" id="edEmpty">Chargez une image pour commencer à éditer.</p>
-          <canvas id="edCanvas" style="display:none"></canvas>
+          <canvas id="edCanvas" role="img" aria-label="Aperçu de l'image en cours d'édition" style="display:none"></canvas>
           <div class="editor-spinner" id="edSpinner" aria-hidden="true"></div>
         </div>
       </div>
@@ -592,7 +592,7 @@
         </select>
       </label>
     </div>
-    <p class="opt__hint" style="margin:6px 0 0">Astuce : glissez le texte pour le déplacer, molette pour le redimensionner, Suppr pour l'effacer.</p>
+    <p class="opt__hint" style="margin:6px 0 0">Astuce : glissez-le pour le déplacer (ou les flèches, au pixel), molette pour le redimensionner, Suppr pour l'effacer.</p>
     <div class="modal__actions">
       <button class="btn btn--ghost" type="button" id="edBtnTextCancel">Annuler</button>
       <button class="btn btn--primary" type="button" id="edBtnTextApply">Ajouter</button>

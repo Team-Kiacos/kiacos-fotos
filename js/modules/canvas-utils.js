@@ -7,7 +7,7 @@ export const MAX_PIXELS = 24_000_000;
 export const MAX_SIDE_SAFE = 4000;
 export const STREAM_THRESHOLD = 40;
 export const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-export const JSZIP_CDN = '/js/vendor/jszip-3.10.1.min.js';
+export const JSZIP_URL = '/js/vendor/jszip-3.10.1.min.js';
 
 export const SUPPORTS_FILTER = (() => {
   try {
@@ -24,7 +24,6 @@ export const randInt = (min, max) => Math.floor(rnd(min, max + 1));
    rnd(-max, max), nunca devuelve ~0: garantiza que el ajuste se note en el
    hash aunque sea invisible al ojo. */
 export const signed = (min, max) => rnd(min, max) * (Math.random() < 0.5 ? -1 : 1);
-export const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 export function escHtml(s) {
   return String(s).replace(/[&<>"']/g, c =>
@@ -104,7 +103,8 @@ export function downloadBlob(blob, filename) {
 }
 
 /**
- * Lazy-load JSZip from CDN (5s timeout).
+ * Carga JSZip bajo demanda desde js/vendor/ (5 s de tope). No es un CDN: el
+ * fichero es propio, para no llamar a terceros al pulsar «descargar ZIP».
  */
 let jszipPromise = null;
 export function loadJSZip() {
@@ -112,7 +112,7 @@ export function loadJSZip() {
   if (jszipPromise) return jszipPromise;
   jszipPromise = new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = JSZIP_CDN;
+    s.src = JSZIP_URL;
     s.async = true;
     let done = false;
     const timeout = setTimeout(() => {

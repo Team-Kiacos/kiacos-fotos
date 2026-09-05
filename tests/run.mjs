@@ -159,6 +159,27 @@ r.ok(await brightPixels(page) === 0, 'deshacer retira el texto añadido');
 await page.click('#edRedo');
 await page.waitForTimeout(400);
 r.ok(await brightPixels(page) > 0, 'rehacer lo devuelve');
+// Las flechas mueven el texto seleccionado al píxel.
+await page.locator('#edCanvas').scrollIntoViewIfNeeded();
+const caja2 = await page.locator('#edCanvas').boundingBox();
+await page.mouse.click(caja2.x + caja2.width / 2, caja2.y + caja2.height / 2);
+await page.waitForTimeout(250);
+const marcoIzq = () => page.evaluate(() => {
+  const c = document.getElementById('edCanvas');
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  for (let x = 0; x < c.width; x++)
+    for (let y = 0; y < c.height; y++) {
+      const i = (y * c.width + x) * 4;
+      if (d[i] > 200 && d[i + 1] > 80 && d[i + 1] < 170 && d[i + 2] < 110) return x;
+    }
+  return -1;
+});
+const x0 = await marcoIzq();
+for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
+await page.waitForTimeout(400);
+const x1 = await marcoIzq();
+r.ok(x0 > -1 && x1 - x0 >= 30, `Mayús+flecha mueve el texto a saltos de diez (${x0} → ${x1})`);
+
 await page.click('#edReset');
 await page.waitForTimeout(400);
 r.ok(await brightPixels(page) === 0, 'Reiniciar lo deja limpio');
