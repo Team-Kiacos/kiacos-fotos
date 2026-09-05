@@ -260,17 +260,30 @@ function syncSliders() {
 }
 
 function coalesceColorOp() {
-  // Replace last 'color' op (if it is the top), else push new one.
+  coalesceOp({ type: 'color', params: { ...state.color } });
+}
+
+/* Funde la operación nueva con la de arriba si son del mismo tipo (mover un
+   slider no deja treinta pasos en la pila), y si no, la apila.
+
+   En los dos casos hay que tirar lo que quedara por rehacer: sustituir la de
+   arriba también es una edición nueva. Sin eso, mover el brillo, añadir un
+   texto, deshacerlo y volver a mover el brillo dejaba el texto descartado a un
+   Ctrl+Y de distancia, y volvía al lienzo. Y lo descartado se lleva su objeto
+   de texto, o se quedaría en memoria para siempre. */
+function coalesceOp(next) {
   const top = state.ops[state.cursor];
-  const next = { type: 'color', params: { ...state.color } };
-  if (top && top.type === 'color') {
+  const descartados = state.ops.slice(state.cursor + 1);
+  state.ops = state.ops.slice(0, state.cursor + 1);
+  if (top && top.type === next.type) {
     state.ops[state.cursor] = next;
   } else {
-    state.ops = state.ops.slice(0, state.cursor + 1);
     state.ops.push(next);
-    if (state.ops.length > MAX_OPS) state.ops.shift();
+    if (state.ops.length > MAX_OPS) descartados.push(state.ops.shift());
     state.cursor = state.ops.length - 1;
   }
+  forgetOrphanText(descartados);
+  updateUi();
 }
 
 function wireChips() {
@@ -286,16 +299,7 @@ function wireChips() {
 }
 
 function coalesceFilterOp(name) {
-  const next = { type: 'filter', params: { name } };
-  const top = state.ops[state.cursor];
-  if (top && top.type === 'filter') {
-    state.ops[state.cursor] = next;
-  } else {
-    state.ops = state.ops.slice(0, state.cursor + 1);
-    state.ops.push(next);
-    if (state.ops.length > MAX_OPS) state.ops.shift();
-    state.cursor = state.ops.length - 1;
-  }
+  coalesceOp({ type: 'filter', params: { name } });
 }
 
 function syncChips() {

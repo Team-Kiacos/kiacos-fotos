@@ -426,6 +426,36 @@ r.ok(await brightPixels(page) === 0, 'deshacer retira el texto añadido');
 await page.click('#edRedo');
 await page.waitForTimeout(400);
 r.ok(await brightPixels(page) > 0, 'rehacer lo devuelve');
+
+// Deshacer y luego editar otra cosa tiene que cerrar la rama de rehacer. Mover
+// un slider sustituye la operación de arriba en vez de apilar una nueva, y esa
+// sustitución no cortaba la cola: el texto deshecho seguía ahí y volvía al
+// lienzo con un Ctrl+Y, después de que el usuario hubiera seguido editando.
+await page.click('#edUndo');            // el texto se va otra vez
+await page.waitForTimeout(500);
+r.ok(await brightPixels(page) === 0, 'el texto se deshace de nuevo');
+await page.evaluate(() => {
+  const el = document.getElementById('edSliderB');
+  el.value = 35; el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await page.waitForTimeout(900);
+r.ok(await page.evaluate(() => document.getElementById('edRedo').disabled),
+     'editar después de deshacer cierra la rama de rehacer');
+// El botón deshabilitado no es toda la historia: el atajo llama a redo() sin
+// mirarlo, así que el daño de verdad se comprueba pulsándolo.
+await page.keyboard.press('Control+y');
+await page.waitForTimeout(700);
+r.ok(await brightPixels(page) === 0, 'y el texto descartado no vuelve ni con Ctrl+Y');
+await page.evaluate(() => {
+  const el = document.getElementById('edSliderB');
+  el.value = 0; el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await page.waitForTimeout(700);
+// Se rehace el texto para lo que viene después, que cuenta con él.
+await page.click('#edText');
+await page.fill('#edTextInput', 'ADIOS');
+await page.click('#edBtnTextApply');
+await page.waitForTimeout(500);
 // Las flechas mueven el texto seleccionado al píxel. El camino natural es
 // pinchar el texto y usarlas: si el lienzo no se queda el foco, las teclas son
 // del botón que lo tenga y no pasa nada. El editor ya pedía el foco al pinchar
