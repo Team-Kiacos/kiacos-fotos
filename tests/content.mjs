@@ -190,16 +190,18 @@ r.ok(LANGS.every(l => p404.includes(`href="/${l}"`)), '404.html · enlaza los ci
 
 /* ---------------- 6. Metadatos sociales ---------------- */
 r.section('Metadatos sociales');
+const faltanMeta = [];
 for (const lang of LANGS) {
   const t = html[`${lang}/index.html`];
   const og = t.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   r.ok(og === `${BASE}/og-image-${lang}.png`, `/${lang} · og:image propio (${og})`);
   r.ok(await exists(`og-image-${lang}.png`), `/${lang} · el fichero existe`);
   for (const p of ['og:site_name', 'og:image:width', 'og:image:alt', 'twitter:image:alt']) {
-    if (!t.includes(`"${p}"`)) r.ok(false, `/${lang} · falta ${p}`);
+    if (!t.includes(`"${p}"`)) faltanMeta.push(`${lang}:${p}`);
   }
 }
-r.ok(true, 'og:site_name, dimensiones y textos alternativos presentes');
+r.ok(faltanMeta.length === 0,
+     `og:site_name, dimensiones y textos alternativos presentes${faltanMeta.length ? ' — faltan ' + faltanMeta : ''}`);
 
 /* ---------------- Cierre ---------------- */
 console.log(r.fails ? `\n\x1b[31m${r.fails} comprobaciones fallidas\x1b[0m` : '\n\x1b[32mTodo correcto\x1b[0m');

@@ -125,10 +125,14 @@ export const contrastFailures = (page) => page.evaluate(() => {
                          el.closest(':disabled, [disabled]');
   const out = [];
   const vistos = new Set();
+  // Se cuenta lo revisado: si el barrido no llega a mirar nada (la página no
+  // pintó, el filtro se pasó de listo) «cero infractores» no significa nada.
+  let revisados = 0;
   for (const el of document.querySelectorAll('body *')) {
     if (!el.offsetParent || exento(el)) continue;
     const texto = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join('');
     if (!texto) continue;
+    revisados++;
     const cs = getComputedStyle(el);
     const size = parseFloat(cs.fontSize);
     const bg = fondo(el);
@@ -146,7 +150,7 @@ export const contrastFailures = (page) => page.evaluate(() => {
                `${ratio.toFixed(2)}:1 (mín. ${minimo}) — "${texto.slice(0, 40)}"`);
     }
   }
-  return out;
+  return { revisados, fallos: out };
 });
 
 /* ¿Se puede pinchar cada asa del recorte, o hay algo encima? Es justo lo que

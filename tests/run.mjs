@@ -9,6 +9,16 @@ import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPi
          anchoDeLoBlanco, anchoDeLoBlancoEnLienzo, sinCtxFilter, colorMedio, textoCortado, pegarImagen } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
+/* Una colección vacía aprueba sola: [].every(…) es true y un filtro que busca
+   infractores no encuentra ninguno. Cuando el selector deja de casar (un id
+   renombrado, una clase que cambia) la comprobación se vuelve un aprobado
+   automático sin avisar. Estas constantes fijan cuántos elementos tiene que
+   haber encontrado antes de dar por buena la respuesta. */
+const TABS = 3;        // anti-duplicado, editor, conversor
+const OPCIONES = 10;   // los interruptores del anti-duplicado
+const IDIOMAS_MENU = 5;
+const ASAS = 8;        // las cuatro esquinas y los cuatro lados del recorte
+const TEXTOS_MINIMOS = 20;
 const r = reporter();
 const chromium = getChromium();
 const { base, close } = await serve();
@@ -39,27 +49,33 @@ for (const lang of LANGS) {
     'statusPending', 'btnDownload', 'warnProcessing']
     .filter(k => document.body.dataset[`toast${k[0].toUpperCase()}${k.slice(1)}`] === undefined));
   r.ok(faltan.length === 0, `/${lang} · cadenas de interfaz completas${faltan.length ? ' ' + faltan : ''}`);
-  const pestañas = await page.$$eval('.tabs-nav__btn', bs => bs.every(b =>
-    document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id));
-  r.ok(pestañas, `/${lang} · cada pestaña apunta a su panel`);
+  const pestañas = await page.$$eval('.tabs-nav__btn', bs => ({ n: bs.length, bien: bs.every(b =>
+    document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id) }));
+  r.ok(pestañas.n === TABS && pestañas.bien,
+       `/${lang} · cada pestaña apunta a su panel${pestañas.n !== TABS ? ` — ${pestañas.n} pestañas` : ''}`);
 
   // Los diez interruptores del anti-duplicado deben decir qué hacen.
-  const sinNombre = await page.evaluate(() => {
+  const interruptores = await page.evaluate(() => {
     const arbol = [];
-    for (const el of document.querySelectorAll('#adOptionsBody input[type="checkbox"]')) {
+    const todos = [...document.querySelectorAll('#adOptionsBody input[type="checkbox"]')];
+    for (const el of todos) {
       const lbl = el.getAttribute('aria-labelledby');
       const txt = lbl ? (document.getElementById(lbl)?.textContent || '').trim() : '';
       if (!txt) arbol.push(el.id);
     }
-    return arbol;
+    return { n: todos.length, sinNombre: arbol };
   });
-  r.ok(sinNombre.length === 0,
-       `/${lang} · los interruptores tienen nombre accesible${sinNombre.length ? ' — ' + sinNombre : ''}`);
+  r.ok(interruptores.n === OPCIONES && interruptores.sinNombre.length === 0,
+       `/${lang} · los interruptores tienen nombre accesible` +
+       `${interruptores.n !== OPCIONES ? ` — ${interruptores.n} encontrados` : ''}` +
+       `${interruptores.sinNombre.length ? ' — ' + interruptores.sinNombre : ''}`);
 
   // Ninguna etiqueta de pestaña puede quedar cortada a la mitad.
-  const cortadas = await page.$$eval('.tabs-nav__btn', bs =>
-    bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()));
-  r.ok(cortadas.length === 0, `/${lang} · etiquetas de pestaña completas${cortadas.length ? ' — ' + cortadas : ''}`);
+  const cortadas = await page.$$eval('.tabs-nav__btn', bs => ({ n: bs.length,
+    malas: bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()) }));
+  r.ok(cortadas.n === TABS && cortadas.malas.length === 0,
+       `/${lang} · etiquetas de pestaña completas${cortadas.n !== TABS ? ` — ${cortadas.n} pestañas` : ''}` +
+       `${cortadas.malas.length ? ' — ' + cortadas.malas : ''}`);
 
   // Singular y plural de verdad, no «1 imagen(es)».
   const uno = await makeImage(page, { type: 'image/jpeg' });
@@ -488,6 +504,7 @@ r.ok(JSON.stringify(antesCrop) === JSON.stringify(despuesCrop) && dentro,
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.waitForTimeout(1000);
 const asas = await cropHandlesReachable(page);
+r.ok(asas.total === ASAS, `las ocho asas del recorte están en el DOM (${asas.total})`);
 r.ok(asas.total === 8 && asas.tapadas.length === 0,
      `las 8 asas se pueden pinchar${asas.tapadas.length ? ' — tapadas: ' + asas.tapadas : ''}`);
 const anchoAntes = await page.evaluate(() => edCanvas.width);
@@ -516,8 +533,9 @@ await page.keyboard.press('Escape');
 r.ok(await page.getAttribute('#langTrigger', 'aria-expanded') === 'false' &&
      await page.evaluate(() => document.activeElement.id) === 'langTrigger',
      'Escape lo cierra y devuelve el foco');
-r.ok((await page.$$eval('#langMenu [data-lang]', as => as.map(a => a.tagName))).every(t => t === 'A'),
-     'los idiomas son enlaces reales (funcionan sin JS)');
+const enlacesIdioma = await page.$$eval('#langMenu [data-lang]', as => as.map(a => a.tagName));
+r.ok(enlacesIdioma.length === IDIOMAS_MENU && enlacesIdioma.every(t => t === 'A'),
+     `los idiomas son enlaces reales (funcionan sin JS)${enlacesIdioma.length !== IDIOMAS_MENU ? ` — ${enlacesIdioma.length} encontrados` : ''}`);
 
 await page.click('[data-tab-target="editor"]');
 await upload(page, 'edFileInput', 'f.png', foto, 'image/png');
@@ -540,30 +558,37 @@ await mp.goto(`${base}/es`, { waitUntil: 'load' });
 await mp.waitForTimeout(300);
 r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
      'la página no se desplaza en horizontal');
-const desbordes = await mp.evaluate(() => [...new Set([...document.querySelectorAll('body *')]
-  .filter(el => el.offsetParent)
-  // Lo que vive dentro de un contenedor que se desplaza a propósito (la barra
-  // de pestañas) puede sobresalir sin que sea un fallo.
-  .filter(el => !el.closest('.tabs-nav'))
-  .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); })
-  .map(el => el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]))]);
-r.ok(desbordes.length === 0, `nada se sale del ancho${desbordes.length ? ' — ' + desbordes : ''}`);
+const desbordes = await mp.evaluate(() => {
+  const visibles = [...document.querySelectorAll('body *')]
+    .filter(el => el.offsetParent)
+    // Lo que vive dentro de un contenedor que se desplaza a propósito (la barra
+    // de pestañas) puede sobresalir sin que sea un fallo.
+    .filter(el => !el.closest('.tabs-nav'));
+  const malos = [...new Set(visibles
+    .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); })
+    .map(el => el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]))];
+  // Si el barrido no llega a mirar nada, «no se sale nadie» no dice nada.
+  return { revisados: visibles.length, malos };
+});
+r.ok(desbordes.revisados >= TEXTOS_MINIMOS && desbordes.malos.length === 0,
+     `nada se sale del ancho (${desbordes.revisados} elementos)${desbordes.malos.length ? ' — ' + desbordes.malos : ''}`);
 await mp.click('[data-tab-target="editor"]');
 await upload(mp, 'edFileInput', 'f.png', foto, 'image/png');
 await mp.waitForTimeout(500);
 await mp.click('#edCrop');
 await mp.waitForTimeout(900);
 const asasMovil = await cropHandlesReachable(mp);
-r.ok(asasMovil.tapadas.length === 0,
+r.ok(asasMovil.total === ASAS && asasMovil.tapadas.length === 0,
      `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
 // En euskera las etiquetas son las más largas: a 360 px es donde se cortaban.
 await mp.setViewportSize({ width: 360, height: 800 });
 await mp.goto(`${base}/eu`, { waitUntil: 'load' });
 await mp.waitForTimeout(300);
-const cortadasEu = await mp.$$eval('.tabs-nav__btn', bs =>
-  bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()));
-r.ok(cortadasEu.length === 0,
-     `a 360 px las pestañas en euskera no se cortan${cortadasEu.length ? ' — ' + cortadasEu : ''}`);
+const cortadasEu = await mp.$$eval('.tabs-nav__btn', bs => ({ n: bs.length,
+  malas: bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()) }));
+r.ok(cortadasEu.n === TABS && cortadasEu.malas.length === 0,
+     `a 360 px las pestañas en euskera no se cortan${cortadasEu.n !== TABS ? ` — ${cortadasEu.n} pestañas` : ''}` +
+     `${cortadasEu.malas.length ? ' — ' + cortadasEu.malas : ''}`);
 r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
      'y la página sigue sin desplazarse en horizontal');
 
@@ -740,8 +765,9 @@ await zp.click('#adBtnProcess');
 await zp.waitForTimeout(2500);
 const aviso = await zp.$$eval('.toast', ts => ts.map(t => t.textContent).join(' '));
 r.ok(/ZIP/i.test(aviso), `sin JSZip se avisa (${aviso.trim().slice(0, 50)})`);
-r.ok((await zp.$$eval('#adImgGrid .tile__dl', bs => bs.every(b => !b.disabled))),
-     'y las descargas individuales siguen disponibles');
+const botonesDl = await zp.$$eval('#adImgGrid .tile__dl', bs => bs.map(b => b.disabled));
+r.ok(botonesDl.length === 2 && botonesDl.every(off => !off),
+     `y las descargas individuales siguen disponibles (${botonesDl.length} botones)`);
 await sinZip.close();
 
 /* ---------------- 6c. Degradación cuando falta el JS ---------------- */
@@ -773,16 +799,18 @@ await page.waitForTimeout(300);
 for (const tab of ['antidup', 'editor', 'converter']) {
   await page.click(`[data-tab-target="${tab}"]`);
   await page.waitForTimeout(200);
-  const fallos = await contrastFailures(page);
+  const { revisados, fallos } = await contrastFailures(page);
   fallos.forEach(f => console.log('     ' + f));
-  r.ok(fallos.length === 0, `pestaña ${tab} · todo el texto legible llega al mínimo`);
+  r.ok(revisados >= TEXTOS_MINIMOS && fallos.length === 0,
+       `pestaña ${tab} · todo el texto legible llega al mínimo (${revisados} textos)`);
 }
 // El menú de idioma, con sus códigos de dos letras a 10 px.
 await page.click('#langTrigger');
 await page.waitForTimeout(250);
-const fallosMenu = await contrastFailures(page);
-fallosMenu.forEach(f => console.log('     ' + f));
-r.ok(fallosMenu.length === 0, 'el menú de idioma abierto también');
+const menu = await contrastFailures(page);
+menu.fallos.forEach(f => console.log('     ' + f));
+r.ok(menu.revisados >= TEXTOS_MINIMOS && menu.fallos.length === 0,
+     `el menú de idioma abierto también (${menu.revisados} textos)`);
 
 /* ---------------- 8. Métricas de carga ---------------- */
 r.section('Carga (móvil, 4G lento, CPU ×4)');
