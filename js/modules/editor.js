@@ -44,6 +44,7 @@ export function initEditor() {
     canvas: document.getElementById('edCanvas'),
     spinner: document.getElementById('edSpinner'),
     empty: document.getElementById('edEmpty'),
+    dims: document.getElementById('edDims'),
     toolbar: document.getElementById('edToolbar'),
     btnRotL: document.getElementById('edRotL'),
     btnRotR: document.getElementById('edRotR'),
@@ -188,6 +189,7 @@ function setStageLoaded(loaded) {
 }
 
 function disposeBase() {
+  if (els.dims) els.dims.textContent = '';
   if (state.baseDispose) {
     try { state.baseDispose(); } catch {}
   }
@@ -673,6 +675,11 @@ async function renderToDisplay() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(canvas, 0, 0);
   drawTextSelection(ctx);
+  // Tamaño real del fichero que se exportaría, no el de la vista previa.
+  if (els.dims) {
+    const d = currentRenderDims();
+    els.dims.textContent = `${d.w} × ${d.h} px`;
+  }
   if (state.cropOverlay.active) positionCropOverlay();
 }
 

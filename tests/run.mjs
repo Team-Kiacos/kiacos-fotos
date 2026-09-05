@@ -246,6 +246,8 @@ r.ok(await page.locator('#edStage').evaluate(e => e.classList.contains('has-imag
 // pantalla y las dimensiones reales del fichero exportado.
 const apaisado = () => page.evaluate(() => edCanvas.width > edCanvas.height);
 r.ok(await apaisado(), 'la vista previa nace apaisada, como el original');
+r.ok((await page.textContent('#edDims')).trim() === '800 × 600 px',
+     `el lienzo anuncia el tamaño real, no el de la vista previa (${(await page.textContent('#edDims')).trim()})`);
 await page.click('#edRotR');
 await page.waitForTimeout(400);
 r.ok(!(await apaisado()), 'rotar la pone vertical');
@@ -435,6 +437,9 @@ const anchoAntes = await page.evaluate(() => edCanvas.width);
 await page.click('#edBtnCropApply');
 await page.waitForTimeout(600);
 r.ok(await page.evaluate(() => edCanvas.width) < anchoAntes, 'Aplicar recorta de verdad');
+const dimsTrasRecorte = (await page.textContent('#edDims')).trim();
+r.ok(/^\d+ × \d+ px$/.test(dimsTrasRecorte) && dimsTrasRecorte !== '800 × 600 px',
+     `y el tamaño anunciado se actualiza (${dimsTrasRecorte})`);
 
 /* ---------------- 6. Teclado ---------------- */
 r.section('Teclado');
