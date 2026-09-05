@@ -174,6 +174,19 @@ export function toast(msg, type = 'info', ttl = 4500) {
 }
 
 /**
+ * Tamaño legible. Sin cadena que traducir: solo el separador decimal cambia,
+ * y ese sale del idioma del documento.
+ */
+export function formatBytes(bytes) {
+  const idioma = document.documentElement.lang || 'es';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  const mb = kb / 1024;
+  return `${new Intl.NumberFormat(idioma, { maximumFractionDigits: 1 }).format(mb)} MB`;
+}
+
+/**
  * Swap or append extension on a filename.
  */
 export function swapExt(name, newExt) {

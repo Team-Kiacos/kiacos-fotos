@@ -8,7 +8,7 @@ import {
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob,
   SUPPORTS_FILTER,
-  toast, tx, swapExt, escHtml,
+  toast, tx, swapExt, escHtml, formatBytes,
 } from '/js/modules/canvas-utils.js';
 
 const MAX_OPS = 30;
@@ -621,7 +621,8 @@ async function exportImage() {
     const blob = await safeToBlob(out, mime, mime === 'image/png' ? undefined : q);
     const base = state.baseFile ? state.baseFile.name : 'kiacos-edit';
     downloadBlob(blob, swapExt(base, ext));
-    toast(tx('infoExported', 'Exported.'), 'success');
+    // El peso importa: los marketplaces tienen límite de subida.
+    toast(`${tx('infoExported', 'Exported.')} · ${formatBytes(blob.size)}`, 'success');
   } catch (err) {
     console.error(err);
     toast(tx('errorExport', 'Export failed.'), 'error');

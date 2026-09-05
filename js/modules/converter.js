@@ -6,7 +6,7 @@ import {
   MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD,
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
-  toast, tx, uid, escHtml, swapExt, reserveName,
+  toast, tx, uid, escHtml, swapExt, reserveName, formatBytes,
 } from '/js/modules/canvas-utils.js';
 import { encodeIco } from '/js/modules/ico.js';
 
@@ -184,9 +184,10 @@ function renderGrid() {
    todas como «Pendiente», así que añadir un fichero a la cola borraba de la
    vista el resultado de los que ya estaban hechos. */
 function tileState(item) {
+  const peso = item.outSize ? ` · ${formatBytes(item.outSize)}` : '';
   if (item.status === 'done' && item.downloaded)
-    return { clase: 'done', texto: tx('statusDownloaded', 'Descargado'), pct: 100 };
-  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Done'), pct: 100 };
+    return { clase: 'done', texto: tx('statusDownloaded', 'Descargado') + peso, pct: 100 };
+  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Done') + peso, pct: 100 };
   if (item.status === 'error') return { clase: 'error', texto: tx('statusError', 'Error'), pct: 100 };
   return { clase: 'pending', texto: tx('statusPending', 'Pending'), pct: 0 };
 }
@@ -288,18 +289,19 @@ async function runPipeline() {
       const { blob, outName } = await convertFile(item.file, fmt, quality, icoSizes, usedNames);
       item.outName = outName;
       item.outSig = firma;
+      item.outSize = blob.size;
       if (streamMode) {
         downloadBlob(blob, outName);
         item.outBlob = null;
         item.downloaded = true;
         if (item.thumbUrl) { URL.revokeObjectURL(item.thumbUrl); item.thumbUrl = null; }
         item.status = 'done';
-        setTileStatus(item, 'done', tx('statusDownloaded', 'Descargado'), 100);
+        setTileStatus(item, 'done', tileState(item).texto, 100);
         await new Promise(r => setTimeout(r, 90));
       } else {
         item.outBlob = blob;
         item.status = 'done';
-        setTileStatus(item, 'done', tx('statusDone', 'Done'), 100);
+        setTileStatus(item, 'done', tileState(item).texto, 100);
       }
       okCount++;
     } catch (err) {

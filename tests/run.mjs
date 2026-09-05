@@ -104,6 +104,8 @@ r.ok(tiles.length === 2 && tiles[0].estado.includes('status--done'),
      'el ya procesado conserva su estado al repintar');
 r.ok(tiles.every(t => t.src !== 'null'), 'ninguna miniatura queda apuntando a «null»');
 r.ok(tiles[0].off, 'el botón Descargar se apaga cuando ya no hay blob');
+r.ok(/·\s*\d+([.,]\d+)?\s*(B|KB|MB)$/.test((await page.textContent('#adImgGrid .tile__status')).trim()),
+     `la miniatura dice cuánto pesa el resultado (${(await page.textContent('#adImgGrid .tile__status')).trim()})`);
 
 // La promesa del producto, comprobada sobre los bytes de salida: fuera EXIF y
 // el hash cambia, pero la imagen sigue viéndose igual.
@@ -288,6 +290,9 @@ if (jpg) {
   }, bytes);
   r.ok(px[0] > 240 && px[1] > 240 && px[2] > 240, `JPG con fondo blanco, no negro (${px.slice(0, 3)})`);
 }
+const avisoExport = (await page.$$eval('.toast', ts => ts.map(t => t.textContent))).join(' | ');
+r.ok(/·\s*\d+([.,]\d+)?\s*(B|KB|MB)/.test(avisoExport),
+     `el aviso de exportación dice el peso (${avisoExport.slice(0, 60)})`);
 
 // Ráfaga de eventos del slider: el último valor tiene que acabar pintado, no
 // perderse porque llegara mientras se renderizaba el anterior.
