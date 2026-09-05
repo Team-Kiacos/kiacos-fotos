@@ -195,6 +195,7 @@ const paraCalidad = await makeImage(page, { w: 400, h: 400, type: 'image/png' })
 await upload(page, 'cvFileInput', 'q.png', paraCalidad, 'image/png');
 await page.selectOption('#cvFormat', 'jpg');
 await page.waitForTimeout(200);
+let ultimoNombre = null;
 const tam = async (calidad) => {
   await page.locator('#cvQuality').evaluate((el, v) => {
     el.value = v; el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -202,12 +203,18 @@ const tam = async (calidad) => {
   const d = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
   await page.click('#cvBtnProcess');
   const dl = await d;
+  ultimoNombre = dl ? dl.suggestedFilename() : null;
   return dl ? (await (await import('node:fs/promises')).readFile(await dl.path())).length : 0;
 };
 const alta = await tam('100');
+const nombreAlta = ultimoNombre;
 const baja = await tam('60');
 r.ok(baja > 0 && baja < alta * 0.9,
      `bajar la calidad rehace la conversión (${alta} → ${baja} bytes)`);
+// Rehacer un elemento no puede hacerle colisionar consigo mismo: el nombre de
+// la pasada anterior no debe ocupar sitio en el registro de nombres usados.
+r.ok(nombreAlta === 'q.jpg' && ultimoNombre === 'q.jpg',
+     `y conserva su nombre en vez de numerarlo (${nombreAlta} → ${ultimoNombre})`);
 
 // Dos ficheros distintos que darían el mismo nombre no deben pisarse.
 await page.click('#cvBtnClear');
@@ -386,6 +393,25 @@ if (conTexto) {
   r.ok(anchoPrev > 0 && Math.abs(anchoPrev - anchoExp) < 0.03,
        `el texto ocupa lo mismo en pantalla y en el fichero (${(anchoPrev * 100).toFixed(1)} % vs ${(anchoExp * 100).toFixed(1)} %)`);
 }
+
+// Con un texto seleccionado, las teclas de un control son del control: las
+// flechas deben cambiar el desplegable y Supr no debe borrar el texto.
+await page.click('#edText');
+await page.fill('#edTextInput', 'CONTROL');
+await page.click('#edBtnTextApply');
+await page.waitForTimeout(500);
+const antesTeclas = await brightPixels(page);
+await page.focus('#edExportFormat');
+const formatoAntes = await page.inputValue('#edExportFormat');
+await page.keyboard.press('ArrowDown');
+await page.waitForTimeout(400);
+r.ok(await page.inputValue('#edExportFormat') !== formatoAntes,
+     'con un texto seleccionado, las flechas siguen cambiando el desplegable');
+await page.focus('#edRotR');
+await page.keyboard.press('Delete');
+await page.waitForTimeout(400);
+r.ok(await brightPixels(page) === antesTeclas,
+     'y Supr desde un botón no borra el texto');
 
 await page.click('#edReset');
 await page.waitForTimeout(400);

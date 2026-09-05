@@ -268,8 +268,6 @@ async function runPipeline() {
   const fmt = els.format.value;
   const quality = Number(els.quality.value) / 100;
   const icoSizes = fmt === 'ico' ? getIcoSizes() : [];
-  // Los que se saltan por estar ya convertidos siguen ocupando su nombre.
-  const usedNames = new Set(state.queue.filter(it => it.outName).map(it => it.outName));
   state.reducidas = false;
   if (fmt === 'ico' && icoSizes.length === 0) {
     toast(tx('warnIcoSizes', 'Select at least one size.'), 'warn');
@@ -286,6 +284,15 @@ async function runPipeline() {
   const firma = `${fmt}|${fmt === 'ico' ? icoSizes.join('-') : quality}`;
 
   const streamMode = state.queue.length > STREAM_THRESHOLD;
+
+  // Solo los que se van a SALTAR siguen ocupando su nombre. Sembrar también los
+  // que se van a rehacer hacía que cada uno colisionara consigo mismo: cambiar
+  // la calidad y volver a convertir renombraba «foto.jpg» a «foto-2.jpg».
+  const usedNames = new Set(
+    state.queue
+      .filter(it => it.outName && it.status === 'done' && it.outBlob && it.outSig === firma && !streamMode)
+      .map(it => it.outName));
+
   if (streamMode) {
     toast(fill(tx('infoStreamMode', 'Lote grande (más de %n). Se descargan una a una.'), STREAM_THRESHOLD), 'info');
   }

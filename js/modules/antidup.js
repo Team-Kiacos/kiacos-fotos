@@ -253,10 +253,15 @@ async function runPipeline(dlMode) {
   const opts = readOpts();
   // Las opciones forman parte del resultado: si cambian, hay que rehacerlo.
   const firma = JSON.stringify(opts);
-  // Los que se saltan por estar ya procesados siguen ocupando su nombre.
-  const usedNames = new Set(state.queue.filter(it => it.outName).map(it => it.outName));
   state.reducidas = false;
   const streamMode = dlMode === 'individual' || state.queue.length > STREAM_THRESHOLD;
+
+  // Solo los que se van a SALTAR siguen ocupando su nombre; sembrar los que se
+  // van a rehacer los hacía colisionar consigo mismos y salir como «-2».
+  const usedNames = new Set(
+    state.queue
+      .filter(it => it.outName && it.status === 'done' && !streamMode && it.outBlob && it.outSig === firma)
+      .map(it => it.outName));
   if (dlMode === 'zip' && state.queue.length > STREAM_THRESHOLD) {
     toast(fill(tx('infoStreamMode', 'Lote grande (más de %n). Se descargan una a una.'), STREAM_THRESHOLD), 'info');
   }
@@ -489,7 +494,9 @@ function injectNoise(srcCanvas) {
     const id = ctx.getImageData(0, 0, w, h);
     const d = id.data;
     for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() * 6 - 3) | 0;
+      // `| 0` trunca hacia cero: rnd(-3,3) nunca daba ±3, se quedaba en ±2, y la
+      // interfaz promete «±3 RGB».
+      const n = Math.round(rnd(-3, 3));
       d[i]     = Math.max(0, Math.min(255, d[i]     + n));
       d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
       d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));

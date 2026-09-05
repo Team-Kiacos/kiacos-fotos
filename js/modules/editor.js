@@ -387,20 +387,24 @@ function wireKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (!isEditorActive()) return;
     const target = e.target;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
+                   target.tagName === 'SELECT' || target.isContentEditable)) return;
+    // Deshacer/rehacer son globales, pero Supr y las flechas pertenecen al
+    // lienzo: con el foco en un desplegable o un botón son de ese control.
+    const enElLienzo = !target || target === document.body || target === els.canvas;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();
       undo();
     } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
       e.preventDefault();
       redo();
-    } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedText) {
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedText && enElLienzo) {
       e.preventDefault();
       deleteSelectedText();
     } else if (e.key === 'Escape' && state.selectedText) {
       state.selectedText = null;
       scheduleRerender();
-    } else if (state.selectedText && e.key.startsWith('Arrow')) {
+    } else if (state.selectedText && enElLienzo && e.key.startsWith('Arrow')) {
       // Colocar el texto con el ratón al píxel es incómodo; las flechas lo
       // mueven fino (Mayús, a saltos de diez).
       const paso = (e.shiftKey ? 10 : 1);
