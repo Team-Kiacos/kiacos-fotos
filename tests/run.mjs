@@ -53,6 +53,22 @@ const dl = await descarga;
 r.ok(!!dl && dl.suggestedFilename().endsWith('.png'),
      `sin «cambio de formato» un PNG sigue siendo PNG (${dl && dl.suggestedFilename()})`);
 
+// Al repintar la rejilla (añadir otro fichero) los ya hechos deben conservar su
+// estado, no volver a «Pendiente», y no dejar un <img src="null"> detrás.
+// La cola rechaza ficheros mientras procesa: hay que esperar a que termine.
+await page.waitForFunction(() => !document.getElementById('adBtnProcess').disabled, null, { timeout: 15000 });
+await upload(page, 'adFileInput', 'segunda.png', conAlfa, 'image/png');
+await page.waitForTimeout(400);
+const tiles = await page.evaluate(() => [...document.querySelectorAll('#adImgGrid .tile')].map(t => ({
+  estado: t.querySelector('.tile__status').className,
+  src: t.querySelector('img')?.getAttribute('src') ?? null,
+  off: t.querySelector('.tile__dl').disabled,
+})));
+r.ok(tiles.length === 2 && tiles[0].estado.includes('status--done'),
+     'el ya procesado conserva su estado al repintar');
+r.ok(tiles.every(t => t.src !== 'null'), 'ninguna miniatura queda apuntando a «null»');
+r.ok(tiles[0].off, 'el botón Descargar se apaga cuando ya no hay blob');
+
 /* ---------------- 3. Conversor ---------------- */
 r.section('Conversor');
 await page.click('[data-tab-target="converter"]');

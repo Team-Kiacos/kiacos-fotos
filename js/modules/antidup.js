@@ -157,20 +157,39 @@ function renderGrid() {
     const tile = document.createElement('div');
     tile.className = 'tile';
     tile.dataset.id = item.id;
+    // En modo individual la miniatura se libera en cuanto se descarga: sin este
+    // guardia el src quedaría en «null» y el navegador pediría esa ruta.
+    const thumb = item.thumbUrl
+      ? `<img alt="" loading="lazy" decoding="async" src="${escHtml(item.thumbUrl)}" />`
+      : '';
+    const estado = tileState(item);
     tile.innerHTML = `
-      <div class="tile__thumb"><img alt="" loading="lazy" decoding="async" src="${escHtml(item.thumbUrl)}" /></div>
+      <div class="tile__thumb">${thumb}</div>
       <div class="tile__body">
         <p class="tile__name" title="${escHtml(item.name)}">${escHtml(item.name)}</p>
-        <span class="tile__status status--pending">${escHtml(tx('statusPending', 'Pending'))}</span>
-        <div class="tile__bar"><div class="tile__bar-fill"></div></div>
-        <button class="tile__dl" type="button" aria-label="${escHtml(tx('btnDownload', 'Download'))} — ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Download'))}</button>
+        <span class="tile__status status--${estado.clase}">${escHtml(estado.texto)}</span>
+        <div class="tile__bar"><div class="tile__bar-fill" style="width:${estado.pct}%"></div></div>
+        <button class="tile__dl" type="button"${item.outBlob ? '' : ' disabled'} aria-label="${escHtml(tx('btnDownload', 'Download'))} — ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Download'))}</button>
       </div>
     `;
+    if (item.status === 'done') tile.classList.add('is-done');
+    if (item.status === 'error') tile.classList.add('is-error');
     item.tileEl = tile;
     tile.querySelector('.tile__dl').addEventListener('click', () => downloadOne(item));
     els.imgGrid.appendChild(tile);
   }
   updateCta();
+}
+
+/* Estado que le toca a una miniatura al repintar la rejilla. Antes se repintaban
+   todas como «Pendiente», así que añadir un fichero a la cola borraba de la
+   vista el resultado de los que ya estaban hechos. */
+function tileState(item) {
+  if (item.status === 'done' && item.downloaded)
+    return { clase: 'done', texto: tx('statusDownloaded', 'Descargado'), pct: 100 };
+  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Done'), pct: 100 };
+  if (item.status === 'error') return { clase: 'error', texto: tx('statusError', 'Error'), pct: 100 };
+  return { clase: 'pending', texto: tx('statusPending', 'Pending'), pct: 0 };
 }
 
 function setTileStatus(item, status, label, pct) {
@@ -183,6 +202,10 @@ function setTileStatus(item, status, label, pct) {
   const badge = tile.querySelector('.tile__status');
   badge.className = `tile__status status--${status}`;
   badge.textContent = label;
+  // En modo individual el blob se suelta tras descargarlo: el botón deja de
+  // tener nada que dar, así que se apaga en vez de no hacer nada al pulsarlo.
+  const btn = tile.querySelector('.tile__dl');
+  if (btn) btn.disabled = !item.outBlob;
   if (typeof pct === 'number') {
     tile.querySelector('.tile__bar-fill').style.width = `${pct}%`;
   }
