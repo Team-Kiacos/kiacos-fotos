@@ -128,6 +128,25 @@ if (salida) {
        `el recorte cae en lo que promete la FAQ (${(recorte * 100).toFixed(1)} % de área)`);
 }
 
+// Por encima de STREAM_THRESHOLD (40) el modo ZIP cambia solo a descargas una a
+// una para no acumular blobs en memoria. Es un camino que nadie recorre a mano.
+const lote = await browser.newContext({ acceptDownloads: true });
+const pl = await lote.newPage();
+await pl.goto(`${base}/es`, { waitUntil: 'load' });
+const chica = await makeImage(pl, { w: 200, h: 150, type: 'image/jpeg' });
+let bajadas = 0;
+pl.on('download', () => bajadas++);
+await pl.setInputFiles('#adFileInput', Array.from({ length: 45 }, (_, i) =>
+  ({ name: `f${i}.jpg`, mimeType: 'image/jpeg', buffer: chica })));
+await pl.waitForTimeout(600);
+await pl.click('#adBtnProcess');
+await pl.waitForFunction(() => !document.getElementById('adBtnProcess').disabled, null, { timeout: 180000 });
+await pl.waitForTimeout(1200);
+const hechas = await pl.locator('#adImgGrid .tile.is-done').count();
+r.ok(hechas === 45 && bajadas === 45,
+     `un lote de 45 pasa a descarga individual y las suelta todas (${hechas} hechas, ${bajadas} descargas)`);
+await lote.close();
+
 /* ---------------- 3. Conversor ---------------- */
 r.section('Conversor');
 await page.click('[data-tab-target="converter"]');
