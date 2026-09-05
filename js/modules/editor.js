@@ -755,7 +755,11 @@ async function renderToCanvas(scale = 1) {
     // Apply text overlays last
     const visibles = activeTextOverlays();
     if (visibles.length > 0) {
+      // Este contexto viene de la última operación de la cadena: se parte de
+      // cero para no heredar su transformación ni su filtro.
       const ctx = cur.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.filter = 'none';
       for (const t of visibles) {
         ctx.save();
         ctx.font = `${t.fontSize * scale}px ${t.font}`;
@@ -817,18 +821,25 @@ function applyOp(srcCanvas, op, scale = 1) {
     const dst = document.createElement('canvas');
     dst.width = h; dst.height = w;
     const ctx = dst.getContext('2d');
+    // El lienzo que sale de aquí es el que recibe los rótulos al final de la
+    // cadena, y se pintan con este mismo contexto: si la transformación se
+    // queda puesta, fillText va a otro sitio y el texto desaparece de la foto.
+    ctx.save();
     ctx.translate(h / 2, w / 2);
     ctx.rotate((op.dir > 0 ? 90 : -90) * Math.PI / 180);
     ctx.drawImage(srcCanvas, -w / 2, -h / 2);
+    ctx.restore();
     return dst;
   }
   if (op.type === 'flip') {
     const dst = document.createElement('canvas');
     dst.width = w; dst.height = h;
     const ctx = dst.getContext('2d');
+    ctx.save();
     if (op.axis === 'h') { ctx.translate(w, 0); ctx.scale(-1, 1); }
     else { ctx.translate(0, h); ctx.scale(1, -1); }
     ctx.drawImage(srcCanvas, 0, 0);
+    ctx.restore();
     return dst;
   }
   if (op.type === 'crop') {
@@ -889,6 +900,7 @@ function applyFilterPreset(srcCanvas, name) {
   if (SUPPORTS_FILTER && filterStr) {
     ctx.filter = filterStr;
     ctx.drawImage(srcCanvas, 0, 0);
+    ctx.filter = 'none';   // o los rótulos saldrían filtrados también
     return dst;
   }
 
@@ -948,6 +960,7 @@ function applyColor(srcCanvas, params) {
   if (SUPPORTS_FILTER) {
     ctx.filter = `brightness(${b}) contrast(${c}) saturate(${s})`;
     ctx.drawImage(srcCanvas, 0, 0);
+    ctx.filter = 'none';   // o los rótulos saldrían filtrados también
     return dst;
   }
 

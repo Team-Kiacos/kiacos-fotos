@@ -536,6 +536,70 @@ await page.click('#edReset');
 await page.waitForTimeout(400);
 r.ok(await brightPixels(page) === 0, 'Reiniciar lo deja limpio');
 
+// Un rótulo se pinta al final de la cadena, encima de todo, y tiene que
+// sobrevivir a lo que se haga antes: girar, espejar, un filtro. Se pintaba con
+// el contexto de la última operación, que dejaba puesta su transformación y su
+// filtro, así que girar hacía desaparecer el texto de la foto y espejar lo
+// escribía del revés.
+const rot = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const pr = await rot.newPage();
+await pr.goto(`${base}/es`, { waitUntil: 'load' });
+await pr.click('[data-tab-target="editor"]');
+await upload(pr, 'edFileInput', 'f.png', foto, 'image/png');
+await pr.waitForTimeout(700);
+await pr.click('#edText');
+await pr.fill('#edTextInput', 'ROTULO');
+await pr.click('#edBtnTextApply');
+await pr.waitForTimeout(700);
+/* Los píxeles del rótulo: cuántos, dónde está su centro y de qué color son.
+   El centro delata el espejado (el texto salta al otro lado) y el color, un
+   filtro heredado (el blanco deja de ser blanco). */
+const rotulo = () => pr.evaluate(() => {
+  const c = document.getElementById('edCanvas');
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let n = 0, sx = 0, azul = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    // El rótulo es blanco y la foto de prueba es un degradado azul-naranja sin
+    // nada tan claro: el rojo alto lo identifica. El azul medio de esos mismos
+    // píxeles delata un filtro heredado, porque el sepia se lo come.
+    if (d[i] > 235 && d[i + 1] > 235) {
+      const px = (i / 4) % c.width;
+      n++; sx += px / c.width; azul += d[i + 2];
+    }
+  }
+  return { n, centro: n ? sx / n : -1, azul: n ? azul / n : -1 };
+});
+// Se aparta del centro: espejado en el centro exacto no se mueve, y entonces la
+// comprobación no distinguiría un rótulo del derecho de uno del revés.
+const cajaPr = await pr.locator('#edCanvas').boundingBox();
+await pr.mouse.move(cajaPr.x + cajaPr.width / 2, cajaPr.y + cajaPr.height / 2);
+await pr.mouse.down();
+await pr.mouse.move(cajaPr.x + cajaPr.width / 2 - 120, cajaPr.y + cajaPr.height / 2, { steps: 8 });
+await pr.mouse.up();
+await pr.waitForTimeout(900);
+const puesto = await rotulo();
+r.ok(puesto.n > 100 && puesto.centro < 0.42,
+     `el rótulo se pinta y se arrastra fuera del centro (${puesto.n} px, centro ${puesto.centro.toFixed(3)})`);
+await pr.click('#edRotR');
+await pr.waitForTimeout(1000);
+const girado = await rotulo();
+r.ok(girado.n > puesto.n * 0.8, `y sigue ahí después de girar (${girado.n} px)`);
+await pr.click('#edRotL');
+await pr.waitForTimeout(1000);
+await pr.click('#edFlipH');
+await pr.waitForTimeout(1000);
+const espejado = await rotulo();
+r.ok(espejado.n > puesto.n * 0.8 && Math.abs(espejado.centro - puesto.centro) < 0.02,
+     `y espejar no lo escribe del revés (centro ${puesto.centro.toFixed(3)} → ${espejado.centro.toFixed(3)})`);
+await pr.click('#edFlipH');
+await pr.waitForTimeout(900);
+await pr.click('.chip[data-filter="sepia"]');
+await pr.waitForTimeout(1000);
+const conFiltro = await rotulo();
+r.ok(conFiltro.n > puesto.n * 0.8 && conFiltro.azul > 240,
+     `y el filtro de la foto no tiñe el rótulo (azul medio ${puesto.azul.toFixed(0)} → ${conFiltro.azul.toFixed(0)})`);
+await rot.close();
+
 // Al agrandar la ventana la vista previa debe rehacerse más grande, o se queda
 // borrosa; al encogerla, más pequeña.
 const anchoLienzo = () => page.evaluate(() => edCanvas.width);
