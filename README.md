@@ -3,7 +3,7 @@
 Suite de imagen que se ejecuta entera en el navegador. Tres herramientas en una:
 
 1. **Anti-duplicado** — borra EXIF y aplica variación de píxel imperceptible para que una foto reutilizada no active la detección de duplicados de Vinted, Wallapop o eBay.
-2. **Editor** — recortar, rotar, espejar, redimensionar, sliders de brillo/contraste/saturación, presets de filtro, texto encima, deshacer/rehacer (pila de comandos, anti-OOM).
+2. **Editor** — recortar (con recuadro arrastrable), rotar, espejar, redimensionar, sliders de brillo/contraste/saturación, presets de filtro, texto encima (se mueve, se escala y se borra), deshacer/rehacer (pila de comandos, anti-OOM). La vista previa se renderiza a la escala en que se ve; la exportación, siempre a tamaño real.
 3. **Conversor** — JPG ⇄ PNG ⇄ WebP + **ICO multi-resolución** (16/32/48/64/256 px en un fichero) para favicons e iconos de Windows.
 
 5 idiomas (ES / EN / FR / DE / EU), 100 % del procesamiento en el cliente. Subproducto de [Kiacos](https://kiacos.com).
@@ -41,7 +41,7 @@ npx serve .            # recomendado
 python -m http.server 8080
 ```
 
-Luego `http://localhost:3000/es/` (o tu puerto).
+Luego `http://localhost:3000/es` (o tu puerto).
 
 Sin paso de build. Sin `package.json`. Sin transpilación.
 
@@ -148,12 +148,22 @@ firebase deploy --only hosting:kiacos-fotos --project kiacos-a4285
 
 ## SEO
 
-- HTML estático por idioma (sin hidratación): el crawler ve el contenido de inmediato.
+- HTML estático por idioma (sin hidratación): el crawler ve el contenido de inmediato. Y también quien tenga JavaScript desactivado: la cortina de carga se neutraliza con `<noscript>` y el selector de idioma son enlaces reales.
 - `<title>`, `<meta description>`, tarjetas OG/Twitter, JSON-LD `WebApplication` + `FAQPage` — todo por locale.
 - `hreflang` enlaza los 5 idiomas + `x-default → /es`.
 - `sitemap.xml` + `robots.txt` en la raíz.
 - `Cache-Control: immutable` en estáticos, `max-age=300 must-revalidate` en HTML/JSON vía cabeceras de `firebase.json`.
 - Cabeceras de seguridad: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP.
+
+## Accesibilidad
+
+Auditado con axe-core sobre las quince páginas, los diálogos abiertos y el menú desplegado: **sin incidencias**. Lo que lo sostiene, y que `tests/run.mjs` vigila:
+
+- Pestañas con el patrón APG (flechas, Inicio/Fin, tabindex móvil) y paneles enlazados en ambos sentidos con su pestaña.
+- Todo control tiene nombre accesible: los diez interruptores del anti-duplicado, los sliders y los `<select>` apuntan a su etiqueta con `aria-labelledby` (el texto vive en un `<span>` hermano, no en un `<label for>`).
+- Un `<main>` por página y un `<h2>` —invisible— por herramienta, para poder saltar entre ellas.
+- Los diálogos atrapan el foco, se cierran con Escape y lo devuelven al botón que los abrió. El de recorte es la excepción a propósito: no es `aria-modal` porque deja el lienzo accesible.
+- Contraste AA en todo el texto que haya que leer. `--fk-muted-2` queda solo para lo deshabilitado y lo decorativo, que la norma exime.
 
 ## Privacidad
 
