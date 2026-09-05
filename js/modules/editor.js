@@ -16,6 +16,7 @@ const MAX_OPS = 30;
 const state = {
   baseSource: null,       // ImageBitmap or HTMLImageElement (only one in memory)
   baseDispose: null,
+  baseHorneada: false,    // el tope de la pila obligó a cocer algo en la base
   baseWidth: 0,
   baseHeight: 0,
   baseFile: null,
@@ -179,6 +180,7 @@ async function loadFile(file) {
     state.baseWidth = Math.max(1, Math.round(src.width * safe));
     state.baseHeight = Math.max(1, Math.round(src.height * safe));
     state.baseFile = file;
+    state.baseHorneada = false;
     state.ops = [];
     state.cursor = -1;
     state.textOverlays = [];
@@ -279,7 +281,7 @@ function coalesceOp(next) {
     state.ops[state.cursor] = next;
   } else {
     state.ops.push(next);
-    if (state.ops.length > MAX_OPS) descartados.push(state.ops.shift());
+    if (state.ops.length > MAX_OPS) descartados.push(hornearLaMasVieja());
     state.cursor = state.ops.length - 1;
   }
   forgetOrphanText(descartados);
@@ -321,11 +323,62 @@ function pushOp(op) {
   const descartados = state.ops.slice(state.cursor + 1);
   state.ops = state.ops.slice(0, state.cursor + 1);
   state.ops.push(op);
-  if (state.ops.length > MAX_OPS) descartados.push(state.ops.shift());
+  if (state.ops.length > MAX_OPS) descartados.push(hornearLaMasVieja());
   state.cursor = state.ops.length - 1;
   forgetOrphanText(descartados);
   scheduleRerender();
   updateUi();
+}
+
+/* La pila es a la vez el historial y el programa que dibuja la imagen, así que
+   tirar la operación más vieja al llegar al tope no quitaba un paso de
+   deshacer: deshacía el trabajo. Con treinta operaciones encima, un
+   redimensionado a 200 px volvía solo a 600 y un rótulo desaparecía de la foto
+   y de la exportación, las dos cosas sin avisar.
+
+   Ahora la que sale se cuece en la imagen de partida a tamaño completo. Lo que
+   cuesta el tope pasa a ser lo único que debe costar: ya no se puede deshacer
+   hasta ahí. El resultado se queda. */
+function hornearLaMasVieja() {
+  const vieja = state.ops.shift();
+  const lienzo = document.createElement('canvas');
+  lienzo.width = state.baseWidth;
+  lienzo.height = state.baseHeight;
+  const ctx = lienzo.getContext('2d');
+  if (!ctx) return vieja;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(state.baseSource, 0, 0, lienzo.width, lienzo.height);
+  const cocido = vieja.type === 'text' ? pintarRotuloEn(lienzo, vieja.params.id)
+                                       : applyOp(lienzo, vieja, 1);
+  if (state.baseDispose) { try { state.baseDispose(); } catch {} state.baseDispose = null; }
+  state.baseSource = cocido;
+  state.baseWidth = cocido.width;
+  state.baseHeight = cocido.height;
+  // Reiniciar ya no puede limpiar solo la pila: la imagen de partida lleva
+  // trabajo dentro. Se vuelve a leer el fichero original.
+  state.baseHorneada = true;
+  return vieja;
+}
+
+/* Cuece un rótulo a tamaño real. Es el mismo dibujo que hace el render, pero
+   sin la escala de la vista previa. */
+function pintarRotuloEn(lienzo, id) {
+  const ov = state.textOverlays.find(t => t.id === id);
+  if (!ov) return lienzo;
+  const ctx = lienzo.getContext('2d');
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.filter = 'none';
+  ctx.font = `${ov.fontSize}px ${ov.font}`;
+  ctx.fillStyle = ov.color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.4)';
+  ctx.shadowBlur = 4;
+  ctx.fillText(ov.text, ov.x * lienzo.width, ov.y * lienzo.height);
+  ctx.restore();
+  return lienzo;
 }
 
 /* Un comando de texto que sale de la pila (por rehacer descartado o por el
@@ -374,6 +427,14 @@ function syncStateFromOps() {
 
 function resetAll() {
   if (!state.baseSource) return;
+  // Si el tope de la pila obligó a cocer algo en la imagen de partida, limpiar
+  // la pila ya no devuelve el original: hay que volver a leer el fichero.
+  if (state.baseHorneada && state.baseFile) {
+    const fichero = state.baseFile;
+    state.baseHorneada = false;
+    loadFile(fichero);
+    return;
+  }
   deactivateCropOverlay();
   state.ops = [];
   state.cursor = -1;

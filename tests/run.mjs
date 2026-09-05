@@ -600,6 +600,45 @@ r.ok(conFiltro.n > puesto.n * 0.8 && conFiltro.azul > 240,
      `y el filtro de la foto no tiñe el rótulo (azul medio ${puesto.azul.toFixed(0)} → ${conFiltro.azul.toFixed(0)})`);
 await rot.close();
 
+// La pila tiene tope (MAX_OPS = 30) y es a la vez el historial y el programa
+// que dibuja la imagen: la operación que se cae por abajo no puede llevarse el
+// trabajo con ella. Se pasa del tope con giros, que a cada cuatro dejan la foto
+// igual, y se mira que el redimensionado y el rótulo del principio sigan ahí.
+const tope = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const tp = await tope.newPage();
+await tp.goto(`${base}/es`, { waitUntil: 'load' });
+await tp.click('[data-tab-target="editor"]');
+await upload(tp, 'edFileInput', 'f.png', foto, 'image/png');
+await tp.waitForTimeout(700);
+await tp.click('#edResize');
+await tp.waitForTimeout(300);
+await tp.fill('#edResizeW', '200');
+await tp.waitForTimeout(200);
+await tp.click('#edBtnResizeApply');
+await tp.waitForTimeout(800);
+await tp.click('#edText');
+await tp.fill('#edTextInput', 'ROTULO');
+await tp.click('#edBtnTextApply');
+await tp.waitForTimeout(700);
+const antesDelTope = { dims: (await tp.textContent('#edDims')).trim(), px: await brightPixels(tp) };
+r.ok(/^200 × \d+ px$/.test(antesDelTope.dims) && antesDelTope.px > 100,
+     `de partida: redimensionado y rótulo (${antesDelTope.dims}, ${antesDelTope.px} px)`);
+// 32 giros son ocho vueltas enteras: la foto queda como estaba y la pila se
+// pasa del tope de sobra.
+for (let i = 0; i < 32; i++) await tp.click('#edRotR');
+await tp.waitForTimeout(2500);
+const trasElTope = { dims: (await tp.textContent('#edDims')).trim(), px: await brightPixels(tp) };
+r.ok(trasElTope.dims === antesDelTope.dims,
+     `pasado el tope de la pila el redimensionado sigue puesto (${trasElTope.dims})`);
+r.ok(trasElTope.px > antesDelTope.px * 0.8,
+     `y el rótulo sigue en la foto (${antesDelTope.px} → ${trasElTope.px} px)`);
+// Y Reiniciar tiene que devolver el original, no la imagen con lo ya cocido.
+await tp.click('#edReset');
+await tp.waitForTimeout(1800);
+r.ok((await tp.textContent('#edDims')).trim() === '800 × 600 px' && await brightPixels(tp) === 0,
+     `y Reiniciar devuelve la foto original (${(await tp.textContent('#edDims')).trim()})`);
+await tope.close();
+
 // Al agrandar la ventana la vista previa debe rehacerse más grande, o se queda
 // borrosa; al encogerla, más pequeña.
 const anchoLienzo = () => page.evaluate(() => edCanvas.width);
