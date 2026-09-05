@@ -375,6 +375,22 @@ const despues = await marco.boundingBox();
 r.ok(despues.width < antes.width - 70 && despues.height < antes.height - 50,
      `el asa arrastra con el panel abierto (${Math.round(antes.width)} → ${Math.round(despues.width)} px)`);
 r.ok(Number(await page.inputValue('#edCropRight')) > 5, 'los campos siguen al recuadro');
+
+// El recuadro vive en píxeles del lienzo visible: al cambiar la escala tiene
+// que viajar con él y no salirse.
+const antesCrop = await page.evaluate(() => [edCropTop.value, edCropLeft.value, edCropRight.value, edCropBottom.value]);
+await page.setViewportSize({ width: 700, height: 800 });
+await page.waitForTimeout(1200);
+const despuesCrop = await page.evaluate(() => [edCropTop.value, edCropLeft.value, edCropRight.value, edCropBottom.value]);
+const dentro = await page.evaluate(() => {
+  const r = document.querySelector('.crop-overlay__rect').getBoundingClientRect();
+  const c = edCanvas.getBoundingClientRect();
+  return r.left >= c.left - 3 && r.right <= c.right + 3 && r.top >= c.top - 3 && r.bottom <= c.bottom + 3;
+});
+r.ok(JSON.stringify(antesCrop) === JSON.stringify(despuesCrop) && dentro,
+     `el recorte sobrevive a un cambio de escala (${antesCrop} → ${despuesCrop})`);
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.waitForTimeout(1000);
 const asas = await cropHandlesReachable(page);
 r.ok(asas.total === 8 && asas.tapadas.length === 0,
      `las 8 asas se pueden pinchar${asas.tapadas.length ? ' — tapadas: ' + asas.tapadas : ''}`);

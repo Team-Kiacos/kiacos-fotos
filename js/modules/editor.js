@@ -658,6 +658,16 @@ async function renderToDisplay() {
   if (!canvas) { state.pendingRender = true; return; }
   state.previewScale = scale;
   const ctx = els.canvas.getContext('2d');
+  // El recuadro de recorte vive en píxeles del lienzo visible: si la escala
+  // cambia (redimensionar la ventana con el recorte abierto), hay que llevarlo.
+  if (state.cropOverlay.active && state.cropOverlay.rect &&
+      els.canvas.width && els.canvas.height &&
+      (els.canvas.width !== canvas.width || els.canvas.height !== canvas.height)) {
+    const fx = canvas.width / els.canvas.width;
+    const fy = canvas.height / els.canvas.height;
+    const r = state.cropOverlay.rect;
+    state.cropOverlay.rect = { x: r.x * fx, y: r.y * fy, w: r.w * fx, h: r.h * fy };
+  }
   els.canvas.width = canvas.width;
   els.canvas.height = canvas.height;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
