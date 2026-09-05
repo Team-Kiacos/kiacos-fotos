@@ -287,3 +287,25 @@ export const anchoDeLoBlancoEnLienzo = (page) => page.evaluate(() => {
   }
   return max > min ? (max - min) / c.width : 0;
 });
+
+/* Finge un navegador sin ctx.filter (Safari anterior a 16.4) para ejercitar los
+   caminos de respaldo a nivel de píxel. */
+export const sinCtxFilter = (page) => page.addInitScript(() => {
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (...a) {
+    const ctx = orig.apply(this, a);
+    if (ctx && 'filter' in ctx) {
+      Object.defineProperty(ctx, 'filter', { get: () => 'none', set: () => {}, configurable: true });
+    }
+    return ctx;
+  };
+});
+
+/* Color medio del lienzo del editor, muestreado. */
+export const colorMedio = (page) => page.evaluate(() => {
+  const c = document.getElementById('edCanvas');
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+});

@@ -6,7 +6,7 @@
 */
 import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable,
          withFakeExif, tieneExif, compararPixeles, parseIco, bandasTransparentes,
-         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo } from './lib.mjs';
+         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo, sinCtxFilter, colorMedio } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -455,6 +455,38 @@ const asasMovil = await cropHandlesReachable(mp);
 r.ok(asasMovil.tapadas.length === 0,
      `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
 await movil.close();
+
+/* ---------------- 6e. Filtros sin ctx.filter ---------------- */
+r.section('Filtros en un navegador sin ctx.filter');
+// Safari no soportó ctx.filter hasta la 16.4. El camino de respaldo debe dar
+// prácticamente el mismo color que el nativo, no quedarse en un no-op.
+const FILTROS = ['bw', 'sepia', 'vintage', 'cool', 'warm'];
+async function medirFiltros(desactivar) {
+  const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+  const p = await c.newPage();
+  if (desactivar) await sinCtxFilter(p);
+  await p.goto(`${base}/es#editor`, { waitUntil: 'load' });
+  const im = await makeImage(p, { w: 600, h: 400, type: 'image/jpeg' });
+  await upload(p, 'edFileInput', 'f.jpg', im, 'image/jpeg');
+  await p.waitForTimeout(800);
+  const out = {};
+  for (const f of ['original', ...FILTROS]) {
+    await p.click(`[data-filter="${f}"]`);
+    await p.waitForTimeout(400);
+    out[f] = await colorMedio(p);
+  }
+  await c.close();
+  return out;
+}
+const nativo = await medirFiltros(false);
+const respaldo = await medirFiltros(true);
+for (const f of FILTROS) {
+  const cambia = Math.abs(nativo[f][0] - nativo.original[0]) + Math.abs(nativo[f][1] - nativo.original[1]) +
+                 Math.abs(nativo[f][2] - nativo.original[2]);
+  const desvio = Math.max(...[0, 1, 2].map(i => Math.abs(nativo[f][i] - respaldo[f][i])));
+  r.ok(cambia > 2 && desvio <= 4,
+       `«${f}» sin ctx.filter coincide con el nativo (desvío máximo ${desvio}/255)`);
+}
 
 /* ---------------- 6d. Cuando algo falla ---------------- */
 r.section('Cuando algo falla');

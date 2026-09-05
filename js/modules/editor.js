@@ -856,19 +856,46 @@ function applyFilterPreset(srcCanvas, name) {
     return dst;
   }
 
-  // Fallback: pixel pass for B&W (Safari iOS doesn't support ctx.filter on canvas).
+  // Sin ctx.filter (Safari anterior a 16.4) los presets se aplican a mano. Antes
+  // solo estaba el blanco y negro: los otros cuatro no hacían nada y el usuario
+  // veía el chip marcado sin ningún cambio en la foto.
   ctx.drawImage(srcCanvas, 0, 0);
-  if (name === 'bw') {
-    try {
-      const id = ctx.getImageData(0, 0, w, h);
-      const d = id.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
-        d[i] = d[i + 1] = d[i + 2] = g;
+  const P = {
+    //        gris  sepia  contraste  saturación  brillo  cálido(R±)  frío(B±)
+    bw:      { gris: 1,    sepia: 0,    c: 1.05, s: 1,    b: 1,    t: 0 },
+    sepia:   { gris: 0,    sepia: 0.85, c: 1,    s: 1.1,  b: 1,    t: 0 },
+    vintage: { gris: 0,    sepia: 0.35, c: 0.95, s: 0.85, b: 0.95, t: 0 },
+    cool:    { gris: 0,    sepia: 0,    c: 1,    s: 1.1,  b: 1.02, t: -10 },
+    warm:    { gris: 0,    sepia: 0.2,  c: 1,    s: 1.3,  b: 1.05, t: 0 },
+  }[name];
+  if (!P) return dst;
+  try {
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const cf = (259 * ((P.c - 1) * 255 + 255)) / (255 * (259 - (P.c - 1) * 255));
+    for (let i = 0; i < d.length; i += 4) {
+      let R = d[i], G = d[i + 1], B = d[i + 2];
+      const gris = R * 0.299 + G * 0.587 + B * 0.114;
+      if (P.sepia) {   // matriz de sepia de la especificación de filtros CSS
+        const sR = R * 0.393 + G * 0.769 + B * 0.189;
+        const sG = R * 0.349 + G * 0.686 + B * 0.168;
+        const sB = R * 0.272 + G * 0.534 + B * 0.131;
+        R += (sR - R) * P.sepia; G += (sG - G) * P.sepia; B += (sB - B) * P.sepia;
       }
-      ctx.putImageData(id, 0, 0);
-    } catch {}
-  }
+      if (P.gris) { R = G = B = gris; }
+      if (P.b !== 1) { R *= P.b; G *= P.b; B *= P.b; }
+      if (P.c !== 1) { R = cf * (R - 128) + 128; G = cf * (G - 128) + 128; B = cf * (B - 128) + 128; }
+      if (P.s !== 1) {
+        const g2 = R * 0.299 + G * 0.587 + B * 0.114;
+        R = g2 + (R - g2) * P.s; G = g2 + (G - g2) * P.s; B = g2 + (B - g2) * P.s;
+      }
+      if (P.t) { R += P.t / 3; B -= P.t / 3; }   // aproximación del giro de tono
+      d[i]     = clamp(R, 0, 255);
+      d[i + 1] = clamp(G, 0, 255);
+      d[i + 2] = clamp(B, 0, 255);
+    }
+    ctx.putImageData(id, 0, 0);
+  } catch {}
   return dst;
 }
 
