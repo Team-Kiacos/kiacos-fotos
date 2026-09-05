@@ -680,18 +680,7 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 .editor-stage.has-image .dropzone__icon svg { width: 14px; height: 14px; }
 .editor-stage.has-image .dropzone__title { font-size: 13px; font-weight: 700; }
 .editor-stage.has-image .dropzone__hint { display: none; }
-.editor-stage.has-image /* Tamaño real del resultado. La vista previa va a escala, así que conviene
-   decir en qué resolución se está trabajando de verdad. */
-.editor-dims {
-  margin: 0;
-  text-align: right;
-  font: 600 11px/1 var(--fk-font);
-  letter-spacing: .06em;
-  color: var(--fk-muted);
-  font-variant-numeric: tabular-nums;
-  min-height: 11px;
-}
-.editor-empty { display: none; }
+.editor-stage.has-image .editor-empty { display: none; }
 
 /* ---------- Grupos de opciones (anti-duplicado) ---------- */
 .opt-group { padding-top: 2px; }

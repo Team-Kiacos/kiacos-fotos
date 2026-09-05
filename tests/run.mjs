@@ -244,6 +244,15 @@ if (zip) {
 
 /* ---------------- 4. Editor ---------------- */
 r.section('Editor');
+// Sin imagen tiene que verse el mensaje de estado vacío: un comentario mal
+// colocado dejó «.editor-empty { display:none }» global y desapareció en los
+// cinco idiomas sin que ninguna comprobación se enterara.
+const vacio = await browser.newContext();
+const vp = await vacio.newPage();
+await vp.goto(`${base}/eu#editor`, { waitUntil: 'load' });
+await vp.waitForTimeout(400);
+r.ok(await vp.locator('#edEmpty').isVisible(), 'sin imagen se ve el mensaje de estado vacío');
+await vacio.close();
 await page.click('[data-tab-target="editor"]');
 const foto = await makeImage(page, { w: 800, h: 600, alpha: true });
 await upload(page, 'edFileInput', 'foto.png', foto, 'image/png');
