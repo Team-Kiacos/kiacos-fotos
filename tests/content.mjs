@@ -136,9 +136,19 @@ for (const [page, t] of Object.entries(html)) {
   if (page === 'index.html' || page === '404.html') continue;
   const canon = t.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const alts = [...t.matchAll(/<link rel="alternate" hreflang="([a-z-]+)" href="([^"]+)"/g)];
+  // Contar coincidencias no basta: cinco etiquetas pueden ser cuatro idiomas y
+  // uno repetido, y entonces una traducción se queda sin alternate sin que nada
+  // avise. Se compara el juego de idiomas con LANGS.
   const idiomas = alts.map(m => m[1]).filter(l => l !== 'x-default');
-  r.ok(!!canon && idiomas.length === 5 && alts.some(m => m[1] === 'x-default'),
-       `${page} · canonical + 5 hreflang + x-default`);
+  const juego = new Set(idiomas);
+  const faltan = LANGS.filter(l => !juego.has(l));
+  const repetidos = [...new Set(idiomas.filter((l, i) => idiomas.indexOf(l) !== i))];
+  const sobran = [...juego].filter(l => !LANGS.includes(l));
+  const queja = [faltan.length ? 'faltan ' + faltan : '', repetidos.length ? 'repetidos ' + repetidos : '',
+                 sobran.length ? 'sobran ' + sobran : ''].filter(Boolean).join(', ');
+  r.ok(!!canon && faltan.length === 0 && repetidos.length === 0 && sobran.length === 0 &&
+       alts.some(m => m[1] === 'x-default'),
+       `${page} · canonical + hreflang a los cinco idiomas + x-default${queja ? ' — ' + queja : ''}`);
   r.ok(alts.some(m => m[2] === canon), `${page} · el canonical aparece entre sus alternates`);
 }
 
