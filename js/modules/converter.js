@@ -6,7 +6,7 @@ import {
   MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD,
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
-  toast, tx, uid, escHtml, swapExt,
+  toast, tx, uid, escHtml, swapExt, reserveName,
 } from '/js/modules/canvas-utils.js';
 import { encodeIco } from '/js/modules/ico.js';
 
@@ -225,6 +225,8 @@ async function runPipeline() {
   const fmt = els.format.value;
   const quality = Number(els.quality.value) / 100;
   const icoSizes = fmt === 'ico' ? getIcoSizes() : [];
+  // Los que se saltan por estar ya convertidos siguen ocupando su nombre.
+  const usedNames = new Set(state.queue.filter(it => it.outName).map(it => it.outName));
   if (fmt === 'ico' && icoSizes.length === 0) {
     toast(tx('warnIcoSizes', 'Select at least one size.'), 'warn');
     state.isProcessing = false;
@@ -246,7 +248,7 @@ async function runPipeline() {
     setTileStatus(item, 'processing', tx('statusProcessing', 'Processing…'), 5);
     try {
       await new Promise(res => requestAnimationFrame(res));
-      const { blob, outName } = await convertFile(item.file, fmt, quality, icoSizes);
+      const { blob, outName } = await convertFile(item.file, fmt, quality, icoSizes, usedNames);
       item.outName = outName;
       item.outFmt = fmt;
       if (streamMode) {
@@ -287,7 +289,7 @@ async function runPipeline() {
   setTimeout(() => els.globalProgress.classList.remove('active'), 600);
 }
 
-async function convertFile(file, fmt, quality, icoSizes) {
+async function convertFile(file, fmt, quality, icoSizes, usedNames) {
   const src = await loadImageSource(file);
   const { width: iw, height: ih } = src;
   const scale = computeSafeScale(iw, ih);
@@ -297,7 +299,7 @@ async function convertFile(file, fmt, quality, icoSizes) {
   if (fmt === 'ico') {
     const blob = await encodeIco(src.source, icoSizes);
     src.dispose();
-    return { blob, outName: swapExt(file.name, 'ico') };
+    return { blob, outName: reserveName(usedNames, swapExt(file.name, 'ico')) };
   }
 
   const canvas = document.createElement('canvas');
@@ -322,7 +324,7 @@ async function convertFile(file, fmt, quality, icoSizes) {
   else throw new Error('unknown-format');
 
   const blob = await safeToBlob(canvas, mime, mime === 'image/png' ? undefined : quality);
-  return { blob, outName: swapExt(file.name, ext) };
+  return { blob, outName: reserveName(usedNames, swapExt(file.name, ext)) };
 }
 
 function downloadOne(item) {

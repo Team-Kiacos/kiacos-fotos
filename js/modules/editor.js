@@ -29,6 +29,7 @@ const state = {
   cropOverlay: { active: false, rect: null }, // rect in current canvas image coords {x,y,w,h}
   cropEl: null,
   draggingText: null, // { id, pointerId }
+  selectedText: null, // id del texto seleccionado (marco punteado, Supr lo borra)
 };
 
 let els = null;
@@ -147,6 +148,7 @@ async function loadFile(file) {
     state.ops = [];
     state.cursor = -1;
     state.textOverlays = [];
+    state.selectedText = null;
     state.activeFilter = 'original';
     state.color = { b: 0, c: 0, s: 0 };
     syncSliders();
@@ -299,6 +301,7 @@ function resetAll() {
   state.ops = [];
   state.cursor = -1;
   state.textOverlays = [];
+  state.selectedText = null;
   state.color = { b: 0, c: 0, s: 0 };
   state.activeFilter = 'original';
   syncSliders();
@@ -318,8 +321,25 @@ function wireKeyboard() {
     } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
       e.preventDefault();
       redo();
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedText) {
+      e.preventDefault();
+      deleteSelectedText();
+    } else if (e.key === 'Escape' && state.selectedText) {
+      state.selectedText = null;
+      scheduleRerender();
     }
   });
+}
+
+/* Un texto añadido solo se podía quitar con «Reiniciar», que además borraba
+   todas las demás operaciones. Ahora se selecciona con un clic y se borra. */
+function deleteSelectedText() {
+  const i = state.textOverlays.findIndex(t => t.id === state.selectedText);
+  if (i === -1) return;
+  state.textOverlays.splice(i, 1);
+  state.selectedText = null;
+  scheduleRerender();
+  updateUi();
 }
 
 function isEditorActive() {
@@ -444,12 +464,14 @@ function wireModals() {
     const color = els.textColor.value || '#ffffff';
     const font = (els.textFont && els.textFont.value) || 'Inter, system-ui, sans-serif';
     closeModal(els.textModal);
+    const id = Math.random().toString(36).slice(2, 11);
     state.textOverlays.push({
-      id: Math.random().toString(36).slice(2, 11),
+      id,
       text, fontSize, color,
       x: 0.5, y: 0.5,  // normalized center
       font,
     });
+    state.selectedText = id;
     scheduleRerender();
     updateUi();
   });
@@ -541,6 +563,7 @@ async function renderToDisplay() {
   els.canvas.height = canvas.height;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(canvas, 0, 0);
+  drawTextSelection(ctx);
   if (state.cropOverlay.active) positionCropOverlay();
 }
 
@@ -586,6 +609,32 @@ async function renderToCanvas() {
     state.isRendering = false;
     els.spinner.classList.remove('is-visible');
   }
+}
+
+/* Caja del texto en coordenadas del lienzo actual. */
+function textBox(ctx, ov, w, h) {
+  ctx.save();
+  ctx.font = `${ov.fontSize}px ${ov.font}`;
+  const tw = ctx.measureText(ov.text).width;
+  ctx.restore();
+  return { x: ov.x * w - tw / 2, y: ov.y * h - ov.fontSize / 2, w: tw, h: ov.fontSize };
+}
+
+/* Marco punteado del texto seleccionado. Va solo sobre el lienzo visible;
+   renderToCanvas (que es lo que se exporta) no lo conoce. */
+function drawTextSelection(ctx) {
+  const ov = state.textOverlays.find(t => t.id === state.selectedText);
+  if (!ov) return;
+  const w = els.canvas.width, h = els.canvas.height;
+  const box = textBox(ctx, ov, w, h);
+  const pad = Math.max(4, ov.fontSize * 0.12);
+  const line = Math.max(1.5, w / 600);
+  ctx.save();
+  ctx.setLineDash([line * 4, line * 3]);
+  ctx.lineWidth = line;
+  ctx.strokeStyle = '#FF7A45';
+  ctx.strokeRect(box.x - pad, box.y - pad, box.w + pad * 2, box.h + pad * 2);
+  ctx.restore();
 }
 
 function applyOp(srcCanvas, op) {
@@ -904,8 +953,13 @@ function wireCanvasPointerEvents() {
     if (state.cropOverlay.active) return;
     if (!state.baseSource) return;
     const hit = hitTestText(e);
-    if (!hit) return;
+    if (!hit) {
+      if (state.selectedText) { state.selectedText = null; scheduleRerender(); }
+      return;
+    }
     e.preventDefault();
+    if (state.selectedText !== hit.id) { state.selectedText = hit.id; scheduleRerender(); }
+    els.canvas.focus?.();
     drag = { id: hit.id, pointerId: e.pointerId };
     state.draggingText = drag;
     try { els.canvas.setPointerCapture(e.pointerId); } catch {}
@@ -951,18 +1005,12 @@ function hitTestText(e) {
   const nx = (e.clientX - rect.left) / rect.width;
   const ny = (e.clientY - rect.top) / rect.height;
   const ctx = els.canvas.getContext('2d');
+  const w = Math.max(1, els.canvas.width), h = Math.max(1, els.canvas.height);
   for (let i = state.textOverlays.length - 1; i >= 0; i--) {
     const ov = state.textOverlays[i];
-    ctx.save();
-    ctx.font = `${ov.fontSize}px ${ov.font}`;
-    const tw = ctx.measureText(ov.text).width;
-    const th = ov.fontSize;
-    ctx.restore();
-    const halfW = (tw / 2) / Math.max(1, els.canvas.width);
-    const halfH = (th / 2) / Math.max(1, els.canvas.height);
-    if (nx >= ov.x - halfW && nx <= ov.x + halfW && ny >= ov.y - halfH && ny <= ov.y + halfH) {
-      return ov;
-    }
+    const box = textBox(ctx, ov, w, h);
+    const px = nx * w, py = ny * h;
+    if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) return ov;
   }
   return null;
 }

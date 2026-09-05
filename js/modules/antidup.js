@@ -7,7 +7,7 @@ import {
   MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD,
   SUPPORTS_FILTER, loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
-  toast, tx, uid, rnd, randInt, signed, escHtml, swapExt, uniqueName,
+  toast, tx, uid, rnd, randInt, signed, escHtml, swapExt, uniqueName, reserveName,
 } from '/js/modules/canvas-utils.js';
 
 const state = {
@@ -207,7 +207,8 @@ async function runPipeline(dlMode) {
   els.globalProgressBar.style.width = '0%';
 
   const opts = readOpts();
-  const usedNames = new Set();
+  // Los que se saltan por estar ya procesados siguen ocupando su nombre.
+  const usedNames = new Set(state.queue.filter(it => it.outName).map(it => it.outName));
   const streamMode = dlMode === 'individual' || state.queue.length > STREAM_THRESHOLD;
   if (dlMode === 'zip' && state.queue.length > STREAM_THRESHOLD) {
     toast(fill(tx('infoStreamMode', 'Lote grande (más de %n). Se descargan una a una.'), STREAM_THRESHOLD), 'info');
@@ -222,7 +223,6 @@ async function runPipeline(dlMode) {
     try {
       await new Promise(res => requestAnimationFrame(res));
       const { blob, outName } = await processFile(item.file, opts, usedNames);
-      usedNames.add(outName);
       item.outName = outName;
       if (streamMode) {
         downloadBlob(blob, outName);
@@ -344,7 +344,8 @@ async function processFile(file, opts, usedNames) {
   // are effectively guaranteed by re-encode. We re-encode unconditionally.
   const quality = outMime === 'image/png' ? undefined : 0.94;
   const blob = await safeToBlob(canvas, outMime, quality);
-  const outName = opts.rename ? uniqueName(usedNames, outExt) : swapExt(file.name, outExt);
+  const outName = opts.rename ? uniqueName(usedNames, outExt)
+                              : reserveName(usedNames, swapExt(file.name, outExt));
   return { blob, outName };
 }
 

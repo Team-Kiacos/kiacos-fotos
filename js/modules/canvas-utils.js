@@ -182,10 +182,28 @@ export function swapExt(name, newExt) {
 }
 
 /**
+ * Reserva un nombre de salida único dentro del lote. Dos ficheros distintos
+ * pueden dar el mismo nombre al convertir (a.png y a.jpg → a.jpg); sin esto el
+ * segundo pisa al primero dentro del ZIP y el usuario pierde una imagen.
+ */
+export function reserveName(used, name) {
+  if (!used.has(name)) { used.add(name); return name; }
+  const dot = name.lastIndexOf('.');
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  let i = 2;
+  let candidate;
+  do { candidate = `${base}-${i++}${ext}`; } while (used.has(candidate));
+  used.add(candidate);
+  return candidate;
+}
+
+/**
  * Generate unique random filename img_XXXXX.ext.
  */
 export function uniqueName(used, ext = 'jpg') {
   let n;
   do { n = `img_${randInt(10000, 99999)}.${ext}`; } while (used.has(n));
+  used.add(n);
   return n;
 }
