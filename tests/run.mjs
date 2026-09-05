@@ -19,7 +19,12 @@ page.on('pageerror', e => problemas.push('error de página: ' + e.message));
 page.on('console', m => { if (m.type() === 'error') problemas.push('consola: ' + m.text()); });
 page.on('response', res => { if (res.status() >= 400) problemas.push(`HTTP ${res.status()} ${res.url()}`); });
 const terceros = new Set();
-page.on('request', req => { if (!req.url().startsWith(base)) terceros.add(new URL(req.url()).host); });
+// blob: y data: son de la propia página (miniaturas, descargas): no cuentan.
+page.on('request', req => {
+  const u = req.url();
+  if (u.startsWith(base) || u.startsWith('blob:') || u.startsWith('data:')) return;
+  terceros.add(new URL(u).host || u.slice(0, 40));
+});
 
 /* ---------------- 1. Los cinco idiomas arrancan ---------------- */
 r.section('Arranque en los cinco idiomas');
@@ -35,6 +40,17 @@ for (const lang of LANGS) {
   const pestañas = await page.$$eval('.tabs-nav__btn', bs => bs.every(b =>
     document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id));
   r.ok(pestañas, `/${lang} · cada pestaña apunta a su panel`);
+
+  // Singular y plural de verdad, no «1 imagen(es)».
+  const uno = await makeImage(page, { type: 'image/jpeg' });
+  await upload(page, 'adFileInput', 'a.jpg', uno, 'image/jpeg');
+  await page.waitForTimeout(150);
+  const t1 = (await page.textContent('#adGridTitle')) + ' | ' + (await page.textContent('#adCtaLabel'));
+  await upload(page, 'adFileInput', 'b.jpg', uno, 'image/jpeg');
+  await page.waitForTimeout(150);
+  const t2 = (await page.textContent('#adGridTitle')) + ' | ' + (await page.textContent('#adCtaLabel'));
+  r.ok(!/\(s\)|\(es\)|\(er\)/.test(t1 + t2) && t1 !== t2,
+       `/${lang} · singular y plural distintos y sin «(s)» — ${t1}`);
 }
 r.ok(terceros.size === 0, `sin peticiones a terceros${terceros.size ? ' — ' + [...terceros] : ''}`);
 

@@ -19,6 +19,14 @@ let els = null;
 /* Rellena el hueco %n de una cadena traducida. */
 const fill = (tmpl, n) => String(tmpl).replace('%n', String(n));
 
+/* Elige la variante singular cuando hay exactamente uno. El HTML trae la pareja
+   («…-n» / «…-one») por idioma; sin esto salía «1 imagen(es)». */
+function countLabel(pluralKey, oneKey, n, fallback) {
+  const ds = document.body.dataset;
+  const tmpl = (n === 1 && ds[oneKey]) || ds[pluralKey] || fallback;
+  return String(tmpl).replace('%n', String(n));
+}
+
 export function initConverter() {
   els = {
     dropzone: document.getElementById('cvDropzone'),
@@ -141,8 +149,8 @@ function renderGrid() {
     return;
   }
   els.gridCard.style.display = '';
-  const tmpl = document.body.dataset.cvGridTitle || '%n in queue';
-  els.gridTitle.textContent = tmpl.replace('%n', String(state.queue.length));
+  els.gridTitle.textContent =
+    countLabel('cvGridTitle', 'cvGridTitleOne', state.queue.length, '%n in queue');
   els.imgGrid.innerHTML = '';
   for (const item of state.queue) {
     const tile = document.createElement('div');
@@ -204,10 +212,10 @@ function updateCta() {
   const has = state.queue.length > 0;
   els.btnProcess.disabled = !has || state.isProcessing;
   const labelDefault = document.body.dataset.cvBtnProcess || 'Convertir y descargar';
-  const labelN = document.body.dataset.cvBtnProcessN || labelDefault;
   els.ctaLabel.textContent = state.isProcessing
     ? (document.body.dataset.cvProcessing || 'Procesando…')
-    : has ? labelN.replace('%n', String(state.queue.length)) : labelDefault;
+    : has ? countLabel('cvBtnProcessN', 'cvBtnProcessOne', state.queue.length, labelDefault)
+          : labelDefault;
 }
 
 const ICO_PRESETS = {
@@ -298,7 +306,8 @@ async function runPipeline() {
   }
 
   if (streamMode && okCount > 0) {
-    toast(fill(tx('infoStreamDone', '%n descargadas. Revisa tu carpeta de descargas.'), okCount), 'success');
+    toast(countLabel('toastInfoStreamDone', 'toastInfoStreamDoneOne', okCount,
+                     '%n descargadas. Revisa tu carpeta de descargas.'), 'success');
   } else if (okCount > 1) {
     const ok = await tryZipDownload();
     if (!ok) toast(tx('warnZipUnavailable', 'ZIP unavailable.'), 'warn');

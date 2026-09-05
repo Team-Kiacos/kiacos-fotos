@@ -18,6 +18,14 @@ const state = {
 /* Rellena el hueco %n de una cadena traducida. */
 const fill = (tmpl, n) => String(tmpl).replace('%n', String(n));
 
+/* Elige la variante singular cuando hay exactamente uno. El HTML trae la pareja
+   («…-n» / «…-one») por idioma; sin esto salía «1 imagen(es)». */
+function countLabel(pluralKey, oneKey, n, fallback) {
+  const ds = document.body.dataset;
+  const tmpl = (n === 1 && ds[oneKey]) || ds[pluralKey] || fallback;
+  return String(tmpl).replace('%n', String(n));
+}
+
 let els = null;
 
 export function initAntidup() {
@@ -150,8 +158,8 @@ function renderGrid() {
     return;
   }
   els.gridCard.style.display = '';
-  const tmpl = document.body.dataset.adGridTitle || '%n image(s) in queue';
-  els.gridTitle.textContent = tmpl.replace('%n', String(state.queue.length));
+  els.gridTitle.textContent =
+    countLabel('adGridTitle', 'adGridTitleOne', state.queue.length, '%n in queue');
   els.imgGrid.innerHTML = '';
   for (const item of state.queue) {
     const tile = document.createElement('div');
@@ -215,11 +223,10 @@ function updateCta() {
   const has = state.queue.length > 0;
   els.btnProcess.disabled = !has || state.isProcessing;
   const labelDefault = document.body.dataset.adBtnProcess || 'Procesar y descargar todo';
-  const labelN = document.body.dataset.adBtnProcessN || labelDefault;
   els.ctaLabel.textContent = state.isProcessing
     ? (document.body.dataset.adProcessing || 'Procesando…')
     : has
-      ? labelN.replace('%n', String(state.queue.length))
+      ? countLabel('adBtnProcessN', 'adBtnProcessOne', state.queue.length, labelDefault)
       : labelDefault;
 }
 
@@ -278,7 +285,8 @@ async function runPipeline(dlMode) {
       toast(tx('infoIndividual', 'Click Download on each tile.'), 'info');
     }
   } else if (streamMode && okCount > 0) {
-    toast(fill(tx('infoStreamDone', '%n descargadas. Revisa tu carpeta de descargas.'), okCount), 'success');
+    toast(countLabel('toastInfoStreamDone', 'toastInfoStreamDoneOne', okCount,
+                     '%n descargadas. Revisa tu carpeta de descargas.'), 'success');
   }
 
   state.isProcessing = false;
