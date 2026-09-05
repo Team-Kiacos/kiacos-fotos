@@ -492,6 +492,9 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   min-height: 360px;
   position: relative;
   overflow: hidden;
+  /* Aire alrededor del lienzo: las asas del recorte sobresalen 5 px y con el
+     overflow oculto quedaban cortadas —e inservibles— justo en las esquinas. */
+  padding: var(--fk-3);
 }
 .editor-canvas-wrap canvas {
   max-width: 100%;
@@ -632,6 +635,22 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 
 #edCanvas { touch-action: none; }
 
+/* Con una imagen cargada, la zona de arrastre se encoge a una barra: si no,
+   se come 200 px de alto por encima del lienzo y empuja la foto fuera de la
+   pantalla justo cuando el usuario quiere verla. */
+.editor-stage.has-image .dropzone {
+  flex-direction: row;
+  gap: var(--fk-3);
+  min-height: 0;
+  padding: 10px var(--fk-4);
+  text-align: left;
+}
+.editor-stage.has-image .dropzone__icon { width: 26px; height: 26px; }
+.editor-stage.has-image .dropzone__icon svg { width: 14px; height: 14px; }
+.editor-stage.has-image .dropzone__title { font-size: 13px; font-weight: 700; }
+.editor-stage.has-image .dropzone__hint { display: none; }
+.editor-stage.has-image .editor-empty { display: none; }
+
 /* ---------- Grupos de opciones (anti-duplicado) ---------- */
 .opt-group { padding-top: 2px; }
 .opt-group + .opt-group {
@@ -688,6 +707,24 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   padding: var(--fk-5);
 }
 .modal-backdrop.is-open { display: flex; }
+
+/* El recorte se dibuja sobre el lienzo, así que su panel no puede taparlo ni
+   bloquear el ratón: el velo se vuelve transparente y deja pasar los clics
+   (la zona descartada ya la oscurece el propio recuadro de recorte), y el
+   panel se ancla abajo. */
+.modal-backdrop--passthrough {
+  background: transparent;
+  pointer-events: none;
+  align-items: flex-end;
+  justify-content: flex-end;   /* abajo a la derecha: en escritorio cae sobre la
+                                  columna de herramientas, no sobre la foto */
+  padding: var(--fk-5);
+}
+.modal-backdrop--passthrough .modal {
+  pointer-events: auto;
+  max-width: 360px;
+  box-shadow: var(--fk-float);
+}
 .modal {
   background: var(--fk-surface);
   border: 1px solid var(--fk-hairline);

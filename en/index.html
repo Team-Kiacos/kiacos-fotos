@@ -104,6 +104,7 @@
   data-toast-info-stream-mode="Large batch (over %n). Downloading one by one to keep memory low."
   data-toast-info-stream-done="%n downloaded. Check your downloads folder."
   data-toast-btn-download="Download"
+  data-ed-replace="Replace image"
   data-ad-grid-title="%n image(s) queued"
   data-ad-btn-process="Process and download all"
   data-ad-btn-process-n="Process and download %n image(s)"
@@ -535,7 +536,7 @@
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
 <!-- Modals -->
-<div class="modal-backdrop" id="edCropModal" role="dialog" aria-modal="true" aria-labelledby="edCropTitle">
+<div class="modal-backdrop modal-backdrop--passthrough" id="edCropModal" role="dialog" aria-labelledby="edCropTitle">
   <div class="modal">
     <h3 id="edCropTitle">Crop image</h3>
     <p style="color:var(--fk-muted);margin-top:0">Percentage to crop from each edge.</p>

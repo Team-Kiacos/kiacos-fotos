@@ -90,6 +90,9 @@ export function initEditor() {
     btnTextCancel: document.getElementById('edBtnTextCancel'),
   };
   if (!els.dropzone) return;
+  els.dropTitle = els.dropzone.querySelector('.dropzone__title');
+  els.dropTitleIdle = els.dropTitle?.textContent || '';
+  els.dropLabelIdle = els.dropzone.getAttribute('aria-label') || '';
   wireDropzone();
   wireToolbar();
   wireSliders();
@@ -155,12 +158,23 @@ async function loadFile(file) {
     syncChips();
     els.empty.style.display = 'none';
     els.canvas.style.display = '';
+    setStageLoaded(true);
     await scheduleRerender();
     updateUi();
   } catch (err) {
     console.error(err);
     toast(tx('errorLoadImage', 'Failed to load.'), 'error');
   }
+}
+
+/* Con imagen cargada la zona de arrastre se encoge a una barra de «cambiar
+   imagen»: en pantalla completa se comía la mitad del alto útil del lienzo. */
+function setStageLoaded(loaded) {
+  els.stage?.classList.toggle('has-image', loaded);
+  if (!els.dropTitle) return;
+  const replace = document.body.dataset.edReplace || els.dropTitleIdle;
+  els.dropTitle.textContent = loaded ? replace : els.dropTitleIdle;
+  els.dropzone.setAttribute('aria-label', loaded ? replace : els.dropLabelIdle);
 }
 
 function disposeBase() {
@@ -388,6 +402,9 @@ function openCropModal() {
   if (!state.baseSource) return;
   activateCropOverlay();
   syncCropInputsFromRect();
+  // El recuadro se arrastra sobre el lienzo: si está fuera de pantalla, el
+  // panel de recorte no sirve de nada.
+  try { els.canvas.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {}
   openModal(els.cropModal, els.cropTop);
 }
 
@@ -482,7 +499,9 @@ function wireModals() {
     m.addEventListener('click', (e) => { if (e.target === m) closeModal(m); });
     m.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); closeModal(m); return; }
-      if (e.key !== 'Tab') return;
+      // El de recorte no es aria-modal: deja el lienzo accesible a propósito,
+      // así que tampoco debe secuestrar el tabulador.
+      if (e.key !== 'Tab' || m === els.cropModal) return;
       const f = focusablesIn(m);
       if (f.length === 0) return;
       const first = f[0], last = f[f.length - 1];

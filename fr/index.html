@@ -104,6 +104,7 @@
   data-toast-info-stream-mode="Lot important (plus de %n). Téléchargement un par un pour ménager la mémoire."
   data-toast-info-stream-done="%n téléchargées. Vérifiez votre dossier de téléchargements."
   data-toast-btn-download="Télécharger"
+  data-ed-replace="Changer d'image"
   data-ad-grid-title="%n image(s) en file d'attente"
   data-ad-btn-process="Traiter et tout télécharger"
   data-ad-btn-process-n="Traiter et télécharger %n image(s)"
@@ -535,7 +536,7 @@
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
 <!-- Modals -->
-<div class="modal-backdrop" id="edCropModal" role="dialog" aria-modal="true" aria-labelledby="edCropTitle">
+<div class="modal-backdrop modal-backdrop--passthrough" id="edCropModal" role="dialog" aria-labelledby="edCropTitle">
   <div class="modal">
     <h3 id="edCropTitle">Recadrer l'image</h3>
     <p style="color:var(--fk-muted);margin-top:0">Pourcentage à recadrer sur chaque bord.</p>
