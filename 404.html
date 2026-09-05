@@ -64,6 +64,15 @@
   a:hover  { background: var(--fk-accent); color: var(--fk-on-accent); }
   a:active { background: var(--fk-accent-press); color: #fff; }
   a:focus-visible { outline: 2px solid var(--fk-accent); outline-offset: 2px; }
+  /* Fila de idiomas: enlaces de texto, no cápsulas */
+  .langs { margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+  .langs a {
+    background: none; color: var(--fk-muted);
+    font: 700 12px/1 var(--fk-font); letter-spacing: .1em; text-transform: uppercase;
+    padding: 6px 2px; border-radius: 0;
+  }
+  .langs a:hover  { background: none; color: var(--fk-accent); }
+  .langs a:active { background: none; color: var(--fk-accent-press); }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
@@ -75,6 +84,13 @@
   <h1>Aquí no hay nada.</h1>
   <p>Page not found · Página no encontrada · Page introuvable · Seite nicht gefunden · Orria ez da aurkitu</p>
   <a href="/">Volver / Back</a>
+  <nav class="langs" aria-label="Idioma · Language">
+    <a href="/es" hreflang="es">Español</a>
+    <a href="/en" hreflang="en">English</a>
+    <a href="/fr" hreflang="fr">Français</a>
+    <a href="/de" hreflang="de">Deutsch</a>
+    <a href="/eu" hreflang="eu">Euskara</a>
+  </nav>
 </div>
 </body>
 </html>

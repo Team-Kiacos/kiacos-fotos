@@ -122,6 +122,25 @@ const canonicos = new Set(Object.entries(html)
 const ausentes = [...canonicos].filter(c => !locs.includes(c));
 r.ok(ausentes.length === 0, `ninguna página canónica se queda fuera${ausentes.length ? ' — ' + ausentes : ''}`);
 
+/* ---------------- 5b. Páginas legales ---------------- */
+r.section('Páginas legales');
+for (const [page, t] of Object.entries(html)) {
+  if (!/\/(terminos|terms|conditions|agb|baldintzak|privacidad|privacy|confidentialite|datenschutz|pribatutasuna)\//.test(page)) continue;
+  const lang = page.split('/')[0];
+  r.ok(t.includes(`og-image-${lang}.png`), `${page} · tarjeta social propia`);
+  // El selector de idioma es un <details>, sin JS: sus cinco enlaces tienen que
+  // coincidir con los hreflang de la misma página.
+  const menu = t.match(/<details class="menu">([\s\S]*?)<\/details>/)?.[1] || '';
+  const enlaces = [...menu.matchAll(/class="menu__item[^"]*" href="([^"]+)"/g)].map(m => m[1]);
+  const alternates = [...t.matchAll(/<link rel="alternate" hreflang="(?!x-default)[a-z]+" href="https:\/\/fotos\.kiacos\.com([^"]+)"/g)]
+    .map(m => m[1]);
+  r.ok(enlaces.length === 5 && alternates.every(a => enlaces.includes(a)),
+       `${page} · el selector lleva a las cinco traducciones`);
+  r.ok((menu.match(/is-current/g) || []).length === 1, `${page} · marca el idioma actual`);
+}
+const p404 = html['404.html'];
+r.ok(LANGS.every(l => p404.includes(`href="/${l}"`)), '404.html · enlaza los cinco idiomas');
+
 /* ---------------- 6. Metadatos sociales ---------------- */
 r.section('Metadatos sociales');
 for (const lang of LANGS) {

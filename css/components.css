@@ -76,6 +76,14 @@
 
 /* ---------- Menú desplegable (idioma) — flota de verdad ---------- */
 .menu { position: relative; }
+/* Las páginas legales no cargan JS: allí el menú es un <details> y se abre solo
+   con CSS. En la app lo abre main.js con la clase .is-open. */
+details.menu > summary {
+  list-style: none;
+  display: inline-flex;
+}
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu[open] > .menu__panel { display: block; }
 .menu__panel {
   position: absolute;
   top: calc(100% + 6px);
