@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta http-equiv="refresh" content="0; url=/es" />
 <title>Kiacos.fotos</title>
 <link rel="canonical" href="https://fotos.kiacos.com/es" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <script>
   (function () {
     var path = location.pathname;
@@ -17,7 +20,7 @@
     for (var i = 0; i < langs.length; i++) {
       if (supported.includes(langs[i])) { picked = langs[i]; break; }
     }
-    location.replace('/' + picked + '/');
+    location.replace('/' + picked);
   })();
 </script>
 <meta name="description" content="Kiacos.fotos — Photo editor, format converter, and EXIF cleaner. 100% local." />
