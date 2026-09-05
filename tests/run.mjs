@@ -297,6 +297,44 @@ r.ok(asasMovil.tapadas.length === 0,
      `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
 await movil.close();
 
+/* ---------------- 6d. Cuando algo falla ---------------- */
+r.section('Cuando algo falla');
+// Un fichero ilegible no puede tumbar el lote ni dejar el botón bloqueado.
+const roto2 = await browser.newContext({ acceptDownloads: true });
+const rp2 = await roto2.newPage();
+await rp2.goto(`${base}/es`, { waitUntil: 'load' });
+await rp2.setInputFiles('#adFileInput', [
+  { name: 'rota.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('esto no es una imagen') },
+  { name: 'sinsoporte.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') },
+]);
+await rp2.waitForTimeout(400);
+r.ok(await rp2.locator('#adImgGrid .tile').count() === 1, 'el formato no soportado se rechaza al entrar');
+await rp2.click('#adBtnProcess');
+await rp2.waitForTimeout(2500);
+r.ok((await rp2.textContent('#adImgGrid .tile__status')).length > 0 &&
+     await rp2.locator('#adImgGrid .tile.is-error').count() === 1,
+     'la imagen ilegible se marca con error');
+r.ok(!(await rp2.locator('#adBtnProcess').isDisabled()), 'y el botón vuelve a estar disponible');
+await roto2.close();
+
+// Sin JSZip hay que avisar y dejar las descargas individuales servibles.
+const sinZip = await browser.newContext({ acceptDownloads: true });
+const zp = await sinZip.newPage();
+await zp.route('**/js/vendor/jszip*', route => route.abort());
+await zp.goto(`${base}/es`, { waitUntil: 'load' });
+const dos = await makeImage(zp, { type: 'image/jpeg' });
+await zp.setInputFiles('#adFileInput', [
+  { name: 'a.jpg', mimeType: 'image/jpeg', buffer: dos },
+  { name: 'b.jpg', mimeType: 'image/jpeg', buffer: dos },
+]);
+await zp.click('#adBtnProcess');
+await zp.waitForTimeout(2500);
+const aviso = await zp.$$eval('.toast', ts => ts.map(t => t.textContent).join(' '));
+r.ok(/ZIP/i.test(aviso), `sin JSZip se avisa (${aviso.trim().slice(0, 50)})`);
+r.ok((await zp.$$eval('#adImgGrid .tile__dl', bs => bs.every(b => !b.disabled))),
+     'y las descargas individuales siguen disponibles');
+await sinZip.close();
+
 /* ---------------- 6c. Degradación cuando falta el JS ---------------- */
 r.section('Sin JavaScript y con el módulo caído');
 // La cortina anti-FOUC la levantaba solo main.js: sin JS la página entera se

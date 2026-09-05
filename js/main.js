@@ -157,17 +157,16 @@ function removeLoadingCurtain() {
   const drop = () => document.documentElement.classList.remove('kf-loading');
   const own = Array.from(document.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="style"]'))
     .filter(l => new URL(l.href, location.href).origin === location.origin);
-  const pending = own.filter(l => !l.sheet);
-  // Red caída o CSS que nunca llega: nunca dejar la página en blanco.
-  const safety = setTimeout(drop, 3000);
-  const finish = () => { clearTimeout(safety); requestAnimationFrame(drop); };
-  if (pending.length === 0) { finish(); return; }
-  let left = pending.length;
-  const done = () => { if (--left <= 0) finish(); };
-  pending.forEach(l => {
-    l.addEventListener('load', done, { once: true });
-    l.addEventListener('error', done, { once: true });
-  });
+  // Se sondea en cada fotograma en vez de escuchar 'load': cuando una hoja
+  // falla, su evento de error ya ha pasado antes de que corra este módulo
+  // (es diferido) y esperarlo dejaría la pantalla en negro hasta el tope.
+  let limite = performance.now() + 1200;
+  // Si el error llega después (red lenta), no hay que esperar al tope.
+  own.forEach(l => l.addEventListener('error', () => { limite = 0; }, { once: true }));
+  (function esperar() {
+    if (own.every(l => l.sheet) || performance.now() > limite) { drop(); return; }
+    requestAnimationFrame(esperar);
+  })();
 }
 
 function init() {
