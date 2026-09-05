@@ -38,10 +38,12 @@ servidor estático imitando el `cleanUrls` + `trailingSlash: false` de Firebase 
 fabrica las imágenes de prueba en la propia página (no hay binarios en el repo):
 
 - Los cinco idiomas arrancan, levantan la cortina y no piden nada a terceros.
-- Anti-duplicado: un PNG sin «cambio de formato» sigue saliendo PNG, y —lo que
-  vende el producto— una foto que entra con un segmento EXIF sale sin él, con el
-  99–100 % de los píxeles cambiados pero menos de 12/255 de diferencia media, y
-  un recorte dentro de lo que promete la FAQ.
+- Anti-duplicado: un PNG sin «cambio de formato» sigue saliendo PNG. Y lo que
+  vende el producto: una foto que entra con un segmento EXIF sale sin él, con
+  más de la mitad de los píxeles cambiados pero menos de 12/255 de diferencia
+  media, y un recorte dentro de lo que promete la FAQ. La comparación compensa
+  el recorte antes de mirar los píxeles: sin eso mide el desplazamiento, no el
+  color, y da por bueno un producto que no cambia ningún color.
 - Conversor: salida ICO, y dos ficheros que darían el mismo nombre no se pisan
   dentro del ZIP.
 - Editor: rotar, deshacer, exportar a JPG con fondo blanco (no negro), y añadir,

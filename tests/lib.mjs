@@ -191,11 +191,21 @@ export const compararPixeles = (page, a, b) => page.evaluate(async ([ba, bb]) =>
   };
   const A = await pintar(ba, 'image/jpeg');
   const B = await pintar(bb, 'image/jpeg');
-  const w = Math.min(A.width, B.width), h = Math.min(A.height, B.height);
+  // La salida sale recortada por los cuatro bordes: comparar (x,y) con (x,y)
+  // enfrenta trozos distintos de la foto y devuelve «difieren casi todos los
+  // píxeles» aunque no se haya tocado un solo color. El recorte es centrado y
+  // sin reducción (las imágenes de prueba no llegan al límite), así que se
+  // compensa desplazando la entrada media diferencia de tamaño.
+  const ox = Math.round((A.width - B.width) / 2);
+  const oy = Math.round((A.height - B.height) / 2);
+  // Los bordes llevan medio píxel de remuestreo del recorte: no se miden.
+  const M = 4;
   let distintos = 0, suma = 0, total = 0;
-  for (let y = 0; y < h; y += 2) {
-    for (let x = 0; x < w; x += 2) {
-      const ia = (y * A.width + x) * 4, ib = (y * B.width + x) * 4;
+  for (let y = M; y < B.height - M; y += 2) {
+    for (let x = M; x < B.width - M; x += 2) {
+      const ax = x + ox, ay = y + oy;
+      if (ax < 0 || ay < 0 || ax >= A.width || ay >= A.height) continue;
+      const ia = (ay * A.width + ax) * 4, ib = (y * B.width + x) * 4;
       const d = Math.abs(A.data[ia] - B.data[ib]) + Math.abs(A.data[ia + 1] - B.data[ib + 1]) +
                 Math.abs(A.data[ia + 2] - B.data[ib + 2]);
       if (d > 0) distintos++;
@@ -204,6 +214,7 @@ export const compararPixeles = (page, a, b) => page.evaluate(async ([ba, bb]) =>
     }
   }
   return { fraccionDistinta: distintos / total, diferenciaMedia: suma / total,
+           desplazamiento: [ox, oy],
            dims: [[A.width, A.height], [B.width, B.height]] };
 }, [Array.from(a), Array.from(b)]);
 
