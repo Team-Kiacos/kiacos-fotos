@@ -31,13 +31,31 @@
       ],
       "headers": [
         {
-          "source": "**/*.@(js|css|svg|woff2|webp|png|jpg|jpeg|ico|gif)",
+          "source": "**/*.@(svg|woff2|webp|png|jpg|jpeg|ico|gif)",
           "headers": [
             { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
           ]
         },
         {
+          "source": "**/*.@(js|css)",
+          "headers": [
+            { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+          ]
+        },
+        {
           "source": "**/*.@(html|json|webmanifest|xml|txt)",
+          "headers": [
+            { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
+          ]
+        },
+        {
+          "source": "/@(es|en|fr|de|eu)",
+          "headers": [
+            { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
+          ]
+        },
+        {
+          "source": "/@(es|en|fr|de|eu)/**",
           "headers": [
             { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
           ]
