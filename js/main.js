@@ -97,7 +97,7 @@ function wireLangSwitcher() {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
       const hash = window.location.hash || `#${DEFAULT_TAB}`;
-      window.location.href = `/${link.dataset.lang}/${hash}`;
+      window.location.href = `/${link.dataset.lang}${hash}`;
     });
   });
 }
