@@ -152,6 +152,8 @@
     </div>
   </header>
 
+  <main>
+
   <div class="page-hero">
     <p class="kicker">01 — Herramienta</p>
     <h1 class="page-hero__title">Ningún archivo sale de tu dispositivo.</h1>
@@ -167,6 +169,7 @@
 
   <!-- TAB: ANTIDUP -->
   <section class="tab-panel is-active" id="panel-antidup" data-tab="antidup" role="tabpanel" aria-labelledby="tab-antidup">
+    <h2 class="visually-hidden">Anti-duplicado</h2>
     <div class="card">
       <div class="dropzone" id="adDropzone" role="button" tabindex="0" aria-label="Arrastra imágenes o pulsa para seleccionar">
         <div class="dropzone__icon" aria-hidden="true">
@@ -288,6 +291,7 @@
 
   <!-- TAB: EDITOR -->
   <section class="tab-panel" id="panel-editor" data-tab="editor" role="tabpanel" aria-labelledby="tab-editor">
+    <h2 class="visually-hidden">Editor</h2>
     <div class="editor-grid">
       <div class="editor-stage" id="edStage">
         <div class="dropzone" id="edDropzone" role="button" tabindex="0" aria-label="Carga una imagen para editar">
@@ -346,18 +350,18 @@
           <summary>Color</summary>
           <div class="editor-panel__body">
             <div class="slider-row">
-              <span class="slider-row__label">Brillo</span>
-              <input type="range" id="edSliderB" min="-100" max="100" value="0" disabled />
+              <span class="slider-row__label" id="edSliderBLabel">Brillo</span>
+              <input type="range" id="edSliderB" min="-100" max="100" value="0" disabled aria-labelledby="edSliderBLabel" />
               <output class="slider-row__value" id="edOutB">0</output>
             </div>
             <div class="slider-row">
-              <span class="slider-row__label">Contraste</span>
-              <input type="range" id="edSliderC" min="-100" max="100" value="0" disabled />
+              <span class="slider-row__label" id="edSliderCLabel">Contraste</span>
+              <input type="range" id="edSliderC" min="-100" max="100" value="0" disabled aria-labelledby="edSliderCLabel" />
               <output class="slider-row__value" id="edOutC">0</output>
             </div>
             <div class="slider-row">
-              <span class="slider-row__label">Saturación</span>
-              <input type="range" id="edSliderS" min="-100" max="100" value="0" disabled />
+              <span class="slider-row__label" id="edSliderSLabel">Saturación</span>
+              <input type="range" id="edSliderS" min="-100" max="100" value="0" disabled aria-labelledby="edSliderSLabel" />
               <output class="slider-row__value" id="edOutS">0</output>
             </div>
           </div>
@@ -393,16 +397,16 @@
           <summary>Exportar</summary>
           <div class="editor-panel__body">
             <div class="field">
-              <span class="field__label">Formato</span>
-              <select id="edExportFormat" class="select">
+              <span class="field__label" id="edExportFormatLabel">Formato</span>
+          <select id="edExportFormat" class="select" aria-labelledby="edExportFormatLabel">
                 <option value="jpg">JPG</option>
                 <option value="png">PNG</option>
                 <option value="webp">WebP</option>
               </select>
             </div>
             <div class="slider-row" id="edExportQualityRow">
-              <span class="slider-row__label">Calidad</span>
-              <input type="range" id="edExportQuality" min="60" max="100" value="92" />
+              <span class="slider-row__label" id="edExportQualityLabel">Calidad</span>
+              <input type="range" id="edExportQuality" min="60" max="100" value="92" aria-labelledby="edExportQualityLabel" />
               <output class="slider-row__value" id="edExportQualityOut">0.92</output>
             </div>
             <button type="button" class="btn btn--primary btn--block" id="edBtnExport" disabled>Exportar imagen</button>
@@ -414,6 +418,7 @@
 
   <!-- TAB: CONVERTER -->
   <section class="tab-panel" id="panel-converter" data-tab="converter" role="tabpanel" aria-labelledby="tab-converter">
+    <h2 class="visually-hidden">Conversor</h2>
     <div class="card">
       <div class="dropzone" id="cvDropzone" role="button" tabindex="0" aria-label="Arrastra imágenes para convertir">
         <div class="dropzone__icon" aria-hidden="true">
@@ -431,8 +436,8 @@
       </div>
       <div class="converter-options">
         <div class="field">
-          <span class="field__label">Formato de salida</span>
-          <select id="cvFormat" class="select">
+          <span class="field__label" id="cvFormatLabel">Formato de salida</span>
+          <select id="cvFormat" class="select" aria-labelledby="cvFormatLabel">
             <option value="jpg">JPG</option>
             <option value="png">PNG</option>
             <option value="webp">WebP</option>
@@ -440,8 +445,8 @@
           </select>
         </div>
         <div class="slider-row" id="cvQualityRow">
-          <span class="slider-row__label">Calidad</span>
-          <input type="range" id="cvQuality" min="60" max="100" value="92" />
+          <span class="slider-row__label" id="cvQualityLabel">Calidad</span>
+              <input type="range" id="cvQuality" min="60" max="100" value="92" aria-labelledby="cvQualityLabel" />
           <output class="slider-row__value" id="cvQualityOut">0.92</output>
         </div>
         <div id="cvIcoSizes" style="display:none">
@@ -483,9 +488,9 @@
   </section>
 
   <!-- AD SLOT INLINE -->
-  <aside class="ads-slot ads-slot--banner" data-slot="banner" data-ad-format="auto" aria-label="Espacio publicitario">
+  <div class="ads-slot ads-slot--banner" data-slot="banner" data-ad-format="auto">
     <span class="ads-placeholder">Espacio publicitario</span>
-  </aside>
+  </div>
 
   <!-- SEO CONTENT (anti-thin-content for AdSense) -->
   <section class="content-section fk-reveal">
@@ -520,9 +525,11 @@
     </details>
   </section>
 
-  <aside class="ads-slot ads-slot--inline" data-slot="footer" data-ad-format="auto" aria-label="Espacio publicitario">
+  <div class="ads-slot ads-slot--inline" data-slot="footer" data-ad-format="auto">
     <span class="ads-placeholder">Espacio publicitario</span>
-  </aside>
+  </div>
+
+  </main>
 
   <footer class="app-footer">
     <div class="app-footer__links">

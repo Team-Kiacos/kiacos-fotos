@@ -318,6 +318,8 @@ export const textoCortado = (page) => page.evaluate(() => {
     if (!el.offsetParent) continue;
     const cs = getComputedStyle(el);
     if (!['hidden', 'clip'].includes(cs.overflowX) || cs.textOverflow === 'ellipsis') continue;
+    // El patrón «solo para lectores de pantalla» recorta a 1×1 a propósito.
+    if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
     if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
       out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ` +
                `"${el.textContent.trim().slice(0, 30)}"`);

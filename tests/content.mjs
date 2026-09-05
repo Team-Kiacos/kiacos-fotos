@@ -49,6 +49,37 @@ const terceros = Object.entries(html)
   .map(([p]) => p);
 r.ok(terceros.length === 0, `nadie carga tipografías de terceros${terceros.length ? ' — ' + terceros : ''}`);
 
+/* ---------------- 1b. Etiquetas equilibradas ---------------- */
+r.section('Estructura del HTML');
+const VACIAS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+                        'link', 'meta', 'param', 'source', 'track', 'wbr']);
+function desequilibrios(t) {
+  const limpio = t.replace(/<!--[\s\S]*?-->/g, '')
+                  .replace(/<script[\s\S]*?<\/script>/gi, '')
+                  .replace(/<style[\s\S]*?<\/style>/gi, '')
+                  .replace(/<svg[\s\S]*?<\/svg>/gi, '');
+  const pila = [], fallos = [];
+  for (const m of limpio.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
+    const [, cierre, tag, attrs, auto] = m;
+    const t2 = tag.toLowerCase();
+    if (VACIAS.has(t2) || auto === '/' || t2 === '!doctype') continue;
+    if (cierre) {
+      const abierto = pila.pop();
+      if (abierto !== t2) fallos.push(`</${t2}> cierra <${abierto || 'nada'}>`);
+    } else pila.push(t2);
+  }
+  return fallos.concat(pila.filter(x => !['html', 'head', 'body'].includes(x)).map(x => `<${x}> sin cerrar`));
+}
+for (const [page, t] of Object.entries(html)) {
+  const fallos = desequilibrios(t);
+  r.ok(fallos.length === 0, `${page} · etiquetas equilibradas${fallos.length ? ' — ' + fallos.slice(0, 3) : ''}`);
+}
+// Un único <main>, que es lo que ancla el resto del contenido.
+for (const [page, t] of Object.entries(html)) {
+  if (page === 'index.html') continue;   // la raíz solo redirige
+  r.ok((t.match(/<main[\s>]/g) || []).length === 1, `${page} · tiene un solo <main>`);
+}
+
 /* ---------------- 2. JSON-LD ---------------- */
 r.section('Datos estructurados');
 const unescape = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')

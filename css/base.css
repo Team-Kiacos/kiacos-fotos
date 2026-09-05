@@ -117,6 +117,20 @@ code {
   border: 1px solid var(--fk-accent);
   border-radius: var(--fk-r-pill);
 }
+/* Visible solo para lectores de pantalla: encabezados de sección que la
+   maquetación no necesita mostrar. */
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Los apartados numerados de las páginas legales son de segundo nivel, pero no
+   piden el tamaño de un h2 de portada. */
+.content-section h2.legal-h { font: 700 18px/1.25 var(--fk-font); margin-bottom: var(--fk-2); }
 .visually-hidden-input {
   position: absolute;
   width: 1px; height: 1px;

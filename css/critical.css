@@ -302,7 +302,7 @@ html.kf-loading::after {
   background: var(--fk-void);
   border: 1px dashed var(--fk-hairline);
   border-radius: var(--fk-r-control);
-  color: var(--fk-muted-2);
+  color: var(--fk-muted);
   font: 600 10px/1 var(--fk-font);
   letter-spacing: .1em;
   text-transform: uppercase;
