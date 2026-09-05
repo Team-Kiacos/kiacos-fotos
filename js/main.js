@@ -149,14 +149,25 @@ function initReveal() {
   targets.forEach(el => io.observe(el));
 }
 
+/* La cortina existe para que no se vea la página a medio vestir mientras
+   base.css y components.css (precargados) terminan de aplicarse. Esperar a
+   'load' la ataba además a las imágenes y a los anuncios, retrasando el primer
+   pintado muchísimo más de lo necesario: basta con esperar al CSS propio. */
 function removeLoadingCurtain() {
-  if (document.readyState === 'complete') {
-    document.documentElement.classList.remove('kf-loading');
-  } else {
-    window.addEventListener('load', () => {
-      document.documentElement.classList.remove('kf-loading');
-    }, { once: true });
-  }
+  const drop = () => document.documentElement.classList.remove('kf-loading');
+  const own = Array.from(document.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="style"]'))
+    .filter(l => new URL(l.href, location.href).origin === location.origin);
+  const pending = own.filter(l => !l.sheet);
+  // Red caída o CSS que nunca llega: nunca dejar la página en blanco.
+  const safety = setTimeout(drop, 3000);
+  const finish = () => { clearTimeout(safety); requestAnimationFrame(drop); };
+  if (pending.length === 0) { finish(); return; }
+  let left = pending.length;
+  const done = () => { if (--left <= 0) finish(); };
+  pending.forEach(l => {
+    l.addEventListener('load', done, { once: true });
+    l.addEventListener('error', done, { once: true });
+  });
 }
 
 function init() {

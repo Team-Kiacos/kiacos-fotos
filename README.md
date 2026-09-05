@@ -19,7 +19,7 @@ Piel propia del producto, **oscuro único** — un editor de fotos con fondo cla
 | Texto | `--fk-text #F3F2F2` · `--fk-muted #9B9797` · `--fk-muted-2 #7D7979` (solo ≥18px o no esencial) |
 | Acento | **`--fk-accent #FF7A45`**, naranja de la casa. Encima siempre va tinta `--fk-on-accent #1A1A1A`, nunca blanco |
 | Radios | chip 10 · control 14 · card 18 · panel 28 · cápsula 999 |
-| Tipografía | **Archivo** (Google Fonts, variable), una sola familia |
+| Tipografía | **Archivo** (variable 400–800, autoalojada en `fonts/`), una sola familia |
 | Movimiento | curva única `cubic-bezier(.2,1,.3,1)` con 180 / 320 / 800 ms + `prefers-reduced-motion` |
 
 **Reglas que no se negocian:**
@@ -49,13 +49,20 @@ Sin paso de build. Sin `package.json`. Sin transpilación.
 
 ```
 .
-├── index.html                    # fallback i18n (redirige a /es/)
+├── index.html                    # fallback i18n (redirige a /es)
 ├── {es,en,fr,de,eu}/index.html   # SEO + contenido + UI por idioma
 ├── {es,en,fr,de,eu}/{privacidad,terminos}/  # legales por idioma
 ├── 404.html, robots.txt, sitemap.xml, manifest.webmanifest
-├── favicon.svg
+├── favicon.svg, favicon.ico, apple-touch-icon.png
+├── og-image-{es,en,fr,de,eu}.png   # tarjetas 1200×630 por idioma
+├── fonts/
+│   ├── archivo-latin.woff2         # variable 400–800, autoalojada
+│   ├── archivo-latin-ext.woff2
+│   └── OFL.txt                     # licencia SIL OFL 1.1 de Archivo
+├── public/
+│   └── icon-{192,512}.png, icon-maskable-512.png
 ├── css/
-│   ├── critical.css   # tokens + cortina + shell + tabs + reserva de anuncios (bloqueante)
+│   ├── critical.css   # @font-face + tokens + cortina + shell + tabs + reserva de anuncios (bloqueante)
 │   ├── base.css       # tipografía + tarjeta + dropzone + comprobaciones + FAQ (precargado)
 │   └── components.css # botones, sliders, tiles, toasts, editor, modales (precargado)
 ├── js/
@@ -77,7 +84,9 @@ Cada idioma es un **HTML estático físico** (`/es/`, `/en/`…). Todo el SEO (t
 
 Las cadenas de UI (toasts, etiquetas de botón) también van en línea en cada HTML; el JS las lee de los atributos `<body data-toast-*="...">`. **No hay `/locales/` ni `i18n.js`.** Un cambio de copy se replica a mano en los 5.
 
-El selector de idioma de la cabecera conserva la pestaña actual vía hash: `/es/#converter` → EN → `/en/#converter`.
+El selector de idioma de la cabecera conserva la pestaña actual vía hash: `/es#converter` → EN → `/en#converter`. Los ítems son enlaces reales, así que el cambio de idioma también funciona sin JavaScript.
+
+`firebase.json` sirve con `cleanUrls` y `trailingSlash: false`, así que la forma canónica de cada URL va **sin barra final** (`/es`, `/es/terminos`). Los enlaces internos la respetan para no encadenar un 301 en cada clic.
 
 ## Editor anti-OOM
 
@@ -125,10 +134,10 @@ firebase deploy --only hosting:kiacos-fotos --project kiacos-a4285
 
 ## Privacidad
 
-Todo el procesamiento de canvas es local. Sin backend. Sin analítica. Sin telemetría. Sin `localStorage`. El EXIF se elimina al recodificar por canvas (JPEG calidad 0,95). La página carga únicamente:
+Todo el procesamiento de canvas es local. Sin backend. Sin analítica. Sin telemetría. Sin `localStorage`. El EXIF se elimina al recodificar por canvas. **Cero peticiones a terceros** mientras AdSense siga apagado; la página carga únicamente:
 
 - CSS/JS/HTML propios.
-- Google Fonts (Archivo) con `preconnect` + `font-display: swap`.
+- Archivo en woff2 desde `fonts/`, **autoalojada** — antes venía de `fonts.googleapis.com`, que son dos handshakes extra y un tercero en una página cuyo argumento es que no habla con nadie. La CSP ya no permite `fonts.googleapis.com` ni `fonts.gstatic.com`.
 - JSZip 3.10 desde `js/vendor/`, cargado **solo** al pulsar una descarga ZIP.
 - (Futuro) el script de AdSense + el CMP de Google, **solo tras configurarlo a mano**.
 

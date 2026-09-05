@@ -7,10 +7,17 @@
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#1A1A1A" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" />
+<link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-latin.woff2" crossorigin />
 <style>
+  /* Archivo local; el sitio no habla con fonts.googleapis.com. */
+  @font-face {
+    font-family: 'Archivo';
+    font-style: normal;
+    font-weight: 400 800;
+    font-stretch: 100%;
+    font-display: swap;
+    src: url('/fonts/archivo-latin.woff2') format('woff2');
+  }
   :root {
     --fk-bg: #1A1A1A;
     --fk-text: #F3F2F2;
