@@ -304,6 +304,17 @@ const sinHueco = LANGS.filter(l => !/data-toast-info-downscaled="[^"]*%n[^"]*"/.
 r.ok(!!lado && sinHueco.length === 0,
      `el aviso de reducción deja hueco para el lado máximo (${lado ? lado[0] : '?'} px)` +
      `${sinHueco.length ? ' — sin %n en ' + sinHueco : ''}`);
+// Y el tope no reduce «el lado»: reduce el LADO MÁS LARGO, porque
+// computeSafeScale divide entre Math.max(ancho, alto). Decirlo a medias hace
+// esperar una foto cuadrada de 4000 × 4000.
+const porElLadoLargo = /MAX_SIDE_SAFE \/ Math\.max\(width, height\)/.test(canvasJs);
+const DICE_EL_LADO = { es: /más largo/, en: /longest/, fr: /plus long/, de: /längsten/, eu: /luzeen/ };
+const calladas = LANGS.filter(l => {
+  const aviso = html[`${l}/index.html`].match(/data-toast-info-downscaled="([^"]*)"/)?.[1] || '';
+  return !DICE_EL_LADO[l].test(aviso);
+});
+r.ok(porElLadoLargo && calladas.length === 0,
+     `y dice que la reducción va por el lado más largo${calladas.length ? ' — no lo dice ' + calladas : ''}`);
 // El deslizador de calidad vive en el HTML, y los cinco idiomas comparten valores.
 const rango = html['es/index.html'].match(/id="edExportQuality" min="(\d+)" max="(\d+)" value="(\d+)"/);
 if (!rango) r.ok(false, 'no encuentro el deslizador de calidad en el HTML');
