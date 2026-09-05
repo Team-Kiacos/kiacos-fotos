@@ -286,7 +286,12 @@ html.kf-loading::after {
   background: var(--fk-accent);
   color: var(--fk-on-accent);
 }
-@media (max-width: 430px) {
+/* El punto de corte va donde deja de hacer falta apretar, no donde empieza el
+   móvil: en euskera, con el padding entero, los tres botones no caben hasta los
+   482 px. A 430 cabían justos y a 431 sobresalían 52 px, porque la compresión
+   se apagaba justo antes de que sobrara sitio. Se deja margen hasta 520 px para
+   la tipografía de reserva, que mide distinto mientras Archivo carga. */
+@media (max-width: 520px) {
   .tabs-nav__btn { padding-left: var(--fk-3); padding-right: var(--fk-3); letter-spacing: .08em; }
 }
 

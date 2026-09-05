@@ -631,6 +631,37 @@ const cortadasEu = await mp.$$eval('.tabs-nav__btn', bs => ({ n: bs.length,
 r.ok(cortadasEu.n === TABS && cortadasEu.malas.length === 0,
      `a 360 px las pestañas en euskera no se cortan${cortadasEu.n !== TABS ? ` — ${cortadasEu.n} pestañas` : ''}` +
      `${cortadasEu.malas.length ? ' — ' + cortadasEu.malas : ''}`);
+
+// Entre el móvil estrecho y la tableta hay una franja que nadie miraba: la
+// barra se aprieta por debajo de cierto ancho y, si el corte cae antes de que
+// sobre sitio, justo encima del corte los tres botones ya no caben. Se barre
+// de 430 px (donde cabían justos) hasta el ancho de escritorio.
+const desbordaLaBarra = async (pagina) => {
+  const malos = [];
+  // 431 es el ancho exacto en el que se apagaba la compresión: si el barrido va
+  // de diez en diez se lo salta y el castellano y el alemán, que solo fallaban
+  // ahí, salen aprobados.
+  const anchos = [430, 431, ...Array.from({ length: 34 }, (_, i) => 440 + i * 10)];
+  for (const w of anchos) {
+    await pagina.setViewportSize({ width: w, height: 800 });
+    await pagina.waitForTimeout(60);
+    const { n, sobra } = await pagina.evaluate(() => {
+      const nav = document.querySelector('.tabs-nav');
+      return { n: document.querySelectorAll('.tabs-nav__btn').length,
+               sobra: nav ? nav.scrollWidth - nav.clientWidth : -1 };
+    });
+    if (n !== 3 || sobra > 1) malos.push(`${w}px:${sobra}`);
+  }
+  return malos;
+};
+for (const lang of LANGS) {
+  await mp.goto(`${base}/${lang}`, { waitUntil: 'load' });
+  await mp.evaluate(() => document.fonts.ready);
+  const malos = await desbordaLaBarra(mp);
+  r.ok(malos.length === 0,
+       `/${lang} · la barra de pestañas cabe de 430 px en adelante${malos.length ? ' — ' + malos.slice(0, 6) : ''}`);
+}
+await mp.setViewportSize({ width: 360, height: 800 });
 r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
      'y la página sigue sin desplazarse en horizontal');
 
