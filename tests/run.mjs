@@ -4,7 +4,8 @@
 
    Uso:  node tests/run.mjs        (necesita Playwright: npm i -D playwright)
 */
-import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable } from './lib.mjs';
+import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable,
+         withFakeExif, tieneExif, compararPixeles } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -84,6 +85,29 @@ r.ok(tiles.length === 2 && tiles[0].estado.includes('status--done'),
      'el ya procesado conserva su estado al repintar');
 r.ok(tiles.every(t => t.src !== 'null'), 'ninguna miniatura queda apuntando a «null»');
 r.ok(tiles[0].off, 'el botón Descargar se apaga cuando ya no hay blob');
+
+// La promesa del producto, comprobada sobre los bytes de salida: fuera EXIF y
+// el hash cambia, pero la imagen sigue viéndose igual.
+await page.click('#adBtnClear');
+const conExif = withFakeExif(await makeImage(page, { w: 600, h: 400, type: 'image/jpeg' }));
+r.ok(tieneExif(conExif), 'la imagen de prueba entra con EXIF');
+await upload(page, 'adFileInput', 'foto.jpg', conExif, 'image/jpeg');
+const dlExif = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await page.click('#adBtnProcess');
+const bajado = await dlExif;
+const salida = bajado ? await (await import('node:fs/promises')).readFile(await bajado.path()) : null;
+r.ok(salida && !tieneExif(salida), 'la salida no lleva EXIF');
+if (salida) {
+  const cmp = await compararPixeles(page, conExif, salida);
+  r.ok(cmp.fraccionDistinta > 0.5,
+       `el hash cambia: difiere el ${Math.round(cmp.fraccionDistinta * 100)} % de los píxeles`);
+  r.ok(cmp.diferenciaMedia < 12,
+       `pero es imperceptible: ${cmp.diferenciaMedia.toFixed(2)}/255 de diferencia media`);
+  const [[aw, ah], [bw, bh]] = cmp.dims;
+  const recorte = 1 - (bw * bh) / (aw * ah);
+  r.ok(recorte > 0.01 && recorte < 0.13,
+       `el recorte cae en lo que promete la FAQ (${(recorte * 100).toFixed(1)} % de área)`);
+}
 
 /* ---------------- 3. Conversor ---------------- */
 r.section('Conversor');

@@ -159,3 +159,50 @@ export const cropHandlesReachable = (page) => page.evaluate(() => {
   }).map(el => el.dataset.h);
   return { total: asas.length, tapadas };
 });
+
+/* Mete un segmento APP1 con EXIF (mínimo pero válido) justo detrás del SOI de
+   un JPEG. Sirve para comprobar de verdad que el anti-duplicado lo borra:
+   canvas.toBlob no conserva metadatos, pero eso hay que demostrarlo. */
+export function withFakeExif(jpeg) {
+  const tiff = Buffer.concat([
+    Buffer.from('II', 'latin1'), Buffer.from([0x2a, 0x00]),   // little endian, magic 42
+    Buffer.from([0x08, 0x00, 0x00, 0x00]),                    // offset del IFD0
+    Buffer.from([0x00, 0x00]),                                // 0 entradas
+    Buffer.from([0x00, 0x00, 0x00, 0x00]),                    // sin IFD siguiente
+  ]);
+  const cuerpo = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const cab = Buffer.alloc(4);
+  cab.writeUInt16BE(0xffe1, 0);
+  cab.writeUInt16BE(cuerpo.length + 2, 2);                    // la longitud se incluye a sí misma
+  return Buffer.concat([jpeg.subarray(0, 2), cab, cuerpo, jpeg.subarray(2)]);
+}
+
+export const tieneExif = (buf) => buf.includes(Buffer.from('Exif\0\0', 'latin1'));
+
+/* Decodifica dos imágenes en la página y devuelve qué fracción de píxeles
+   difiere y cuánto, para distinguir «cambió el hash» de «se ve distinta». */
+export const compararPixeles = (page, a, b) => page.evaluate(async ([ba, bb]) => {
+  const pintar = async (bytes, tipo) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: tipo }));
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    return c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  };
+  const A = await pintar(ba, 'image/jpeg');
+  const B = await pintar(bb, 'image/jpeg');
+  const w = Math.min(A.width, B.width), h = Math.min(A.height, B.height);
+  let distintos = 0, suma = 0, total = 0;
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      const ia = (y * A.width + x) * 4, ib = (y * B.width + x) * 4;
+      const d = Math.abs(A.data[ia] - B.data[ib]) + Math.abs(A.data[ia + 1] - B.data[ib + 1]) +
+                Math.abs(A.data[ia + 2] - B.data[ib + 2]);
+      if (d > 0) distintos++;
+      suma += d / 3;
+      total++;
+    }
+  }
+  return { fraccionDistinta: distintos / total, diferenciaMedia: suma / total,
+           dims: [[A.width, A.height], [B.width, B.height]] };
+}, [Array.from(a), Array.from(b)]);
