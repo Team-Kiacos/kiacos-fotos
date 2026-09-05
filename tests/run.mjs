@@ -43,6 +43,19 @@ for (const lang of LANGS) {
     document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id));
   r.ok(pestañas, `/${lang} · cada pestaña apunta a su panel`);
 
+  // Los diez interruptores del anti-duplicado deben decir qué hacen.
+  const sinNombre = await page.evaluate(() => {
+    const arbol = [];
+    for (const el of document.querySelectorAll('#adOptionsBody input[type="checkbox"]')) {
+      const lbl = el.getAttribute('aria-labelledby');
+      const txt = lbl ? (document.getElementById(lbl)?.textContent || '').trim() : '';
+      if (!txt) arbol.push(el.id);
+    }
+    return arbol;
+  });
+  r.ok(sinNombre.length === 0,
+       `/${lang} · los interruptores tienen nombre accesible${sinNombre.length ? ' — ' + sinNombre : ''}`);
+
   // Ninguna etiqueta de pestaña puede quedar cortada a la mitad.
   const cortadas = await page.$$eval('.tabs-nav__btn', bs =>
     bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()));

@@ -175,7 +175,7 @@
         <p class="dropzone__title">Arrastatu argazkiak hona</p>
         <p class="dropzone__hint">edo sakatu hautatzeko · JPG, PNG, WebP · gehienez 100 MB bakoitza</p>
       </div>
-      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Arrastatu argazkiak hona edo sakatu hautatzeko" />
     </div>
 
     <div class="card">
@@ -188,76 +188,76 @@
           <h3 class="opt-group__title">Ezinbestekoak</h3>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Metadatuak garbitu</span>
-              <span class="opt__hint">EXIF, GPS, kamera-eredua kentzen ditu</span>
+              <span class="opt__label" id="adOptExifLabel">Metadatuak garbitu</span>
+              <span class="opt__hint" id="adOptExifHint">EXIF, GPS, kamera-eredua kentzen ditu</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptExif" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptExif" checked aria-labelledby="adOptExifLabel" aria-describedby="adOptExifHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Fitxategiak berrizendatu</span>
-              <span class="opt__hint">Ausazko img_XXXXX.jpg</span>
+              <span class="opt__label" id="adOptRenameLabel">Fitxategiak berrizendatu</span>
+              <span class="opt__hint" id="adOptRenameHint">Ausazko img_XXXXX.jpg</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptRename" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptRename" checked aria-labelledby="adOptRenameLabel" aria-describedby="adOptRenameHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Ausazko mozketa</span>
-              <span class="opt__hint">% 1–3 ertz bakoitzeko</span>
+              <span class="opt__label" id="adOptCropLabel">Ausazko mozketa</span>
+              <span class="opt__hint" id="adOptCropHint">% 1–3 ertz bakoitzeko</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptCrop" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptCrop" checked aria-labelledby="adOptCropLabel" aria-describedby="adOptCropHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Distira / kontrastea / saturazioa</span>
-              <span class="opt__hint">Aldakuntza % 0,5–1,5</span>
+              <span class="opt__label" id="adOptColorLabel">Distira / kontrastea / saturazioa</span>
+              <span class="opt__hint" id="adOptColorHint">Aldakuntza % 0,5–1,5</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptColor" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptColor" checked aria-labelledby="adOptColorLabel" aria-describedby="adOptColorHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Zarata digitala</span>
-              <span class="opt__hint">Hauteman ezineko pikorra ±3 RGB</span>
+              <span class="opt__label" id="adOptNoiseLabel">Zarata digitala</span>
+              <span class="opt__hint" id="adOptNoiseHint">Hauteman ezineko pikorra ±3 RGB</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptNoise" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptNoise" checked aria-labelledby="adOptNoiseLabel" aria-describedby="adOptNoiseHint" /><span class="switch__slider"></span></label>
           </div>
         </div>
         <div class="opt-group">
           <h3 class="opt-group__title">Aurreratuak</h3>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Ispilu horizontala</span>
-              <span class="opt__hint">Irudia iraultzen du (kontuz testu edo logoekin)</span>
+              <span class="opt__label" id="adOptMirrorLabel">Ispilu horizontala</span>
+              <span class="opt__hint" id="adOptMirrorHint">Irudia iraultzen du (kontuz testu edo logoekin)</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptMirror" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptMirror" aria-labelledby="adOptMirrorLabel" aria-describedby="adOptMirrorHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Errotazio minimoa</span>
-              <span class="opt__hint">0,2–0,5°, antzemanezina</span>
+              <span class="opt__label" id="adOptRotateMinLabel">Errotazio minimoa</span>
+              <span class="opt__hint" id="adOptRotateMinHint">0,2–0,5°, antzemanezina</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptRotateMin" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptRotateMin" aria-labelledby="adOptRotateMinLabel" aria-describedby="adOptRotateMinHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Tenperatura iragazkia</span>
-              <span class="opt__hint">Apur bat beroagoa edo hotzagoa</span>
+              <span class="opt__label" id="adOptTempLabel">Tenperatura iragazkia</span>
+              <span class="opt__hint" id="adOptTempHint">Apur bat beroagoa edo hotzagoa</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptTemp" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptTemp" aria-labelledby="adOptTempLabel" aria-describedby="adOptTempHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Formatu aldaketa</span>
-              <span class="opt__hint">JPG↔PNG eta % 94 konpresioa</span>
+              <span class="opt__label" id="adOptFormatLabel">Formatu aldaketa</span>
+              <span class="opt__hint" id="adOptFormatHint">JPG↔PNG eta % 94 konpresioa</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptFormat" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptFormat" aria-labelledby="adOptFormatLabel" aria-describedby="adOptFormatHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">ICC profila garbitu</span>
-              <span class="opt__hint">Kapsulatutako kolore profila ezabatzen du</span>
+              <span class="opt__label" id="adOptIccLabel">ICC profila garbitu</span>
+              <span class="opt__hint" id="adOptIccHint">Kapsulatutako kolore profila ezabatzen du</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptIcc" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptIcc" aria-labelledby="adOptIccLabel" aria-describedby="adOptIccHint" /><span class="switch__slider"></span></label>
           </div>
         </div>
         <div class="seg">
@@ -297,7 +297,7 @@
           <p class="dropzone__title">Kargatu irudi bat editatzeko</p>
           <p class="dropzone__hint">JPG, PNG, WebP · gehienez 100 MB</p>
         </div>
-        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" />
+        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" aria-label="Kargatu irudi bat editatzeko" />
         <div class="editor-canvas-wrap">
           <p class="editor-empty" id="edEmpty">Kargatu irudi bat editatzen hasteko.</p>
           <canvas id="edCanvas" role="img" aria-label="Editatzen ari den irudiaren aurrebista" style="display:none"></canvas>
@@ -422,7 +422,7 @@
         <p class="dropzone__title">Arrastatu irudiak bihurtzeko</p>
         <p class="dropzone__hint">JPG, PNG, WebP · gehienez 100 MB bakoitza · irteera JPG / PNG / WebP / ICO</p>
       </div>
-      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Arrastatu irudiak bihurtzeko" />
     </div>
 
     <div class="card">

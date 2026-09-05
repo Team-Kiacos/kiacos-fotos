@@ -86,7 +86,13 @@ for (const lang of LANGS.slice(1)) {
   r.ok(faltan.length === 0 && sobran.length === 0,
        `/${lang} · mismas cadenas que /es${faltan.length ? ' · faltan ' + faltan : ''}${sobran.length ? ' · sobran ' + sobran : ''}`);
 }
-const ids = (t) => new Set([...t.matchAll(/\sid="([A-Za-z0-9_-]+)"/g)].map(m => m[1]));
+const todosLosIds = (t) => [...t.matchAll(/\sid="([A-Za-z0-9_-]+)"/g)].map(m => m[1]);
+const ids = (t) => new Set(todosLosIds(t));
+for (const [page, t] of Object.entries(html)) {
+  const lista = todosLosIds(t);
+  const repes = [...new Set(lista.filter((x, i) => lista.indexOf(x) !== i))];
+  r.ok(repes.length === 0, `${page} · sin identificadores repetidos${repes.length ? ' — ' + repes : ''}`);
+}
 const refIds = ids(html['es/index.html']);
 for (const lang of LANGS.slice(1)) {
   const d = [...refIds].filter(x => !ids(html[`${lang}/index.html`]).has(x));

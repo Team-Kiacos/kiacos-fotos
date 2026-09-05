@@ -175,7 +175,7 @@
         <p class="dropzone__title">Fotos hierher ziehen</p>
         <p class="dropzone__hint">oder klicken zum Auswählen · JPG, PNG, WebP · max. 100 MB pro Datei</p>
       </div>
-      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Bilder hierher ziehen oder zum Auswählen klicken" />
     </div>
 
     <div class="card">
@@ -188,76 +188,76 @@
           <h3 class="opt-group__title">Unverzichtbar</h3>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Metadaten löschen</span>
-              <span class="opt__hint">Entfernt EXIF, GPS, Kameramodell</span>
+              <span class="opt__label" id="adOptExifLabel">Metadaten löschen</span>
+              <span class="opt__hint" id="adOptExifHint">Entfernt EXIF, GPS, Kameramodell</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptExif" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptExif" checked aria-labelledby="adOptExifLabel" aria-describedby="adOptExifHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Dateien umbenennen</span>
-              <span class="opt__hint">Zufällig img_XXXXX.jpg</span>
+              <span class="opt__label" id="adOptRenameLabel">Dateien umbenennen</span>
+              <span class="opt__hint" id="adOptRenameHint">Zufällig img_XXXXX.jpg</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptRename" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptRename" checked aria-labelledby="adOptRenameLabel" aria-describedby="adOptRenameHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Zufälliger Zuschnitt</span>
-              <span class="opt__hint">1–3% pro Rand</span>
+              <span class="opt__label" id="adOptCropLabel">Zufälliger Zuschnitt</span>
+              <span class="opt__hint" id="adOptCropHint">1–3% pro Rand</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptCrop" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptCrop" checked aria-labelledby="adOptCropLabel" aria-describedby="adOptCropHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Helligkeit / Kontrast / Sättigung</span>
-              <span class="opt__hint">Variation 0,5–1,5%</span>
+              <span class="opt__label" id="adOptColorLabel">Helligkeit / Kontrast / Sättigung</span>
+              <span class="opt__hint" id="adOptColorHint">Variation 0,5–1,5%</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptColor" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptColor" checked aria-labelledby="adOptColorLabel" aria-describedby="adOptColorHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Rauschen einfügen</span>
-              <span class="opt__hint">Unmerkliches Korn ±3 RGB</span>
+              <span class="opt__label" id="adOptNoiseLabel">Rauschen einfügen</span>
+              <span class="opt__hint" id="adOptNoiseHint">Unmerkliches Korn ±3 RGB</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptNoise" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptNoise" checked aria-labelledby="adOptNoiseLabel" aria-describedby="adOptNoiseHint" /><span class="switch__slider"></span></label>
           </div>
         </div>
         <div class="opt-group">
           <h3 class="opt-group__title">Erweitert</h3>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Horizontal spiegeln</span>
-              <span class="opt__hint">Bild umkehren (Vorsicht bei Text oder Logos)</span>
+              <span class="opt__label" id="adOptMirrorLabel">Horizontal spiegeln</span>
+              <span class="opt__hint" id="adOptMirrorHint">Bild umkehren (Vorsicht bei Text oder Logos)</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptMirror" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptMirror" aria-labelledby="adOptMirrorLabel" aria-describedby="adOptMirrorHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Minimale Drehung</span>
-              <span class="opt__hint">0,2–0,5°, unmerklich</span>
+              <span class="opt__label" id="adOptRotateMinLabel">Minimale Drehung</span>
+              <span class="opt__hint" id="adOptRotateMinHint">0,2–0,5°, unmerklich</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptRotateMin" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptRotateMin" aria-labelledby="adOptRotateMinLabel" aria-describedby="adOptRotateMinHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Temperaturfilter</span>
-              <span class="opt__hint">Etwas wärmer oder kälter</span>
+              <span class="opt__label" id="adOptTempLabel">Temperaturfilter</span>
+              <span class="opt__hint" id="adOptTempHint">Etwas wärmer oder kälter</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptTemp" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptTemp" aria-labelledby="adOptTempLabel" aria-describedby="adOptTempHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Formatwechsel</span>
-              <span class="opt__hint">JPG↔PNG und 94% Kompression</span>
+              <span class="opt__label" id="adOptFormatLabel">Formatwechsel</span>
+              <span class="opt__hint" id="adOptFormatHint">JPG↔PNG und 94% Kompression</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptFormat" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptFormat" aria-labelledby="adOptFormatLabel" aria-describedby="adOptFormatHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">ICC-Profil entfernen</span>
-              <span class="opt__hint">Entfernt eingebettetes Farbprofil</span>
+              <span class="opt__label" id="adOptIccLabel">ICC-Profil entfernen</span>
+              <span class="opt__hint" id="adOptIccHint">Entfernt eingebettetes Farbprofil</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptIcc" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptIcc" aria-labelledby="adOptIccLabel" aria-describedby="adOptIccHint" /><span class="switch__slider"></span></label>
           </div>
         </div>
         <div class="seg">
@@ -297,7 +297,7 @@
           <p class="dropzone__title">Bild zum Bearbeiten laden</p>
           <p class="dropzone__hint">JPG, PNG, WebP · max. 100 MB</p>
         </div>
-        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" />
+        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" aria-label="Bild zum Bearbeiten laden" />
         <div class="editor-canvas-wrap">
           <p class="editor-empty" id="edEmpty">Lade ein Bild, um mit dem Bearbeiten zu beginnen.</p>
           <canvas id="edCanvas" role="img" aria-label="Vorschau des bearbeiteten Bildes" style="display:none"></canvas>
@@ -422,7 +422,7 @@
         <p class="dropzone__title">Bilder zum Konvertieren hierher ziehen</p>
         <p class="dropzone__hint">JPG, PNG, WebP · max. 100 MB pro Datei · Ausgabe JPG / PNG / WebP / ICO</p>
       </div>
-      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Bilder zum Konvertieren hierher ziehen" />
     </div>
 
     <div class="card">

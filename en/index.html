@@ -175,7 +175,7 @@
         <p class="dropzone__title">Drag your photos here</p>
         <p class="dropzone__hint">or click to select · JPG, PNG, WebP · max 100 MB each</p>
       </div>
-      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+      <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Drag images or click to select" />
     </div>
 
     <div class="card">
@@ -188,76 +188,76 @@
           <h3 class="opt-group__title">Essentials</h3>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Metadata cleanup</span>
-              <span class="opt__hint">Strips EXIF, GPS, camera model</span>
+              <span class="opt__label" id="adOptExifLabel">Metadata cleanup</span>
+              <span class="opt__hint" id="adOptExifHint">Strips EXIF, GPS, camera model</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptExif" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptExif" checked aria-labelledby="adOptExifLabel" aria-describedby="adOptExifHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Rename files</span>
-              <span class="opt__hint">Random img_XXXXX.jpg</span>
+              <span class="opt__label" id="adOptRenameLabel">Rename files</span>
+              <span class="opt__hint" id="adOptRenameHint">Random img_XXXXX.jpg</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptRename" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptRename" checked aria-labelledby="adOptRenameLabel" aria-describedby="adOptRenameHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Random crop</span>
-              <span class="opt__hint">1–3% per edge</span>
+              <span class="opt__label" id="adOptCropLabel">Random crop</span>
+              <span class="opt__hint" id="adOptCropHint">1–3% per edge</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptCrop" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptCrop" checked aria-labelledby="adOptCropLabel" aria-describedby="adOptCropHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Brightness / contrast / saturation</span>
-              <span class="opt__hint">Variation 0.5–1.5%</span>
+              <span class="opt__label" id="adOptColorLabel">Brightness / contrast / saturation</span>
+              <span class="opt__hint" id="adOptColorHint">Variation 0.5–1.5%</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptColor" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptColor" checked aria-labelledby="adOptColorLabel" aria-describedby="adOptColorHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Noise injection</span>
-              <span class="opt__hint">Imperceptible grain ±3 RGB</span>
+              <span class="opt__label" id="adOptNoiseLabel">Noise injection</span>
+              <span class="opt__hint" id="adOptNoiseHint">Imperceptible grain ±3 RGB</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptNoise" checked /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptNoise" checked aria-labelledby="adOptNoiseLabel" aria-describedby="adOptNoiseHint" /><span class="switch__slider"></span></label>
           </div>
         </div>
         <div class="opt-group">
           <h3 class="opt-group__title">Advanced</h3>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Horizontal mirror</span>
-              <span class="opt__hint">Flips image (warning if text or logos)</span>
+              <span class="opt__label" id="adOptMirrorLabel">Horizontal mirror</span>
+              <span class="opt__hint" id="adOptMirrorHint">Flips image (warning if text or logos)</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptMirror" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptMirror" aria-labelledby="adOptMirrorLabel" aria-describedby="adOptMirrorHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Minimal rotation</span>
-              <span class="opt__hint">0.2–0.5°, imperceptible</span>
+              <span class="opt__label" id="adOptRotateMinLabel">Minimal rotation</span>
+              <span class="opt__hint" id="adOptRotateMinHint">0.2–0.5°, imperceptible</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptRotateMin" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptRotateMin" aria-labelledby="adOptRotateMinLabel" aria-describedby="adOptRotateMinHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Temperature filter</span>
-              <span class="opt__hint">Slightly warmer or cooler</span>
+              <span class="opt__label" id="adOptTempLabel">Temperature filter</span>
+              <span class="opt__hint" id="adOptTempHint">Slightly warmer or cooler</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptTemp" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptTemp" aria-labelledby="adOptTempLabel" aria-describedby="adOptTempHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">Format change</span>
-              <span class="opt__hint">JPG↔PNG and 94% compression</span>
+              <span class="opt__label" id="adOptFormatLabel">Format change</span>
+              <span class="opt__hint" id="adOptFormatHint">JPG↔PNG and 94% compression</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptFormat" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptFormat" aria-labelledby="adOptFormatLabel" aria-describedby="adOptFormatHint" /><span class="switch__slider"></span></label>
           </div>
           <div class="opt">
             <div class="opt__text">
-              <span class="opt__label">ICC profile cleanup</span>
-              <span class="opt__hint">Removes embedded color profile</span>
+              <span class="opt__label" id="adOptIccLabel">ICC profile cleanup</span>
+              <span class="opt__hint" id="adOptIccHint">Removes embedded color profile</span>
             </div>
-            <label class="switch"><input type="checkbox" id="adOptIcc" /><span class="switch__slider"></span></label>
+            <label class="switch"><input type="checkbox" id="adOptIcc" aria-labelledby="adOptIccLabel" aria-describedby="adOptIccHint" /><span class="switch__slider"></span></label>
           </div>
         </div>
         <div class="seg">
@@ -297,7 +297,7 @@
           <p class="dropzone__title">Upload an image to edit</p>
           <p class="dropzone__hint">JPG, PNG, WebP · max 100 MB</p>
         </div>
-        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" />
+        <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" aria-label="Upload an image to edit" />
         <div class="editor-canvas-wrap">
           <p class="editor-empty" id="edEmpty">Upload an image to start editing.</p>
           <canvas id="edCanvas" role="img" aria-label="Preview of the image being edited" style="display:none"></canvas>
@@ -422,7 +422,7 @@
         <p class="dropzone__title">Drag images to convert</p>
         <p class="dropzone__hint">JPG, PNG, WebP · max 100 MB each · output JPG / PNG / WebP / ICO</p>
       </div>
-      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple />
+      <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Drag images to convert" />
     </div>
 
     <div class="card">
