@@ -259,6 +259,74 @@ const comodines = (hosting.rewrites || []).filter(rw => rw.source === '**');
 r.ok(comodines.length === 0,
      `sin rewrite comodín${comodines.length ? ' — ' + JSON.stringify(comodines) : ''}`);
 
+/* ---------------- 8. Las cifras del texto contra las del código ---------------- */
+/* Ya han aparecido tres textos que decían un número distinto del que hace el
+   código (el recorte, la calidad JPEG, el ruido). Se leen las constantes de los
+   módulos y se comprueba que las cifras que ve el usuario, en los cinco idiomas
+   y también dentro del JSON-LD, son esas y no otras. */
+r.section('Cifras del texto contra el código');
+const antidupJs = await read('js/modules/antidup.js');
+const canvasJs = await read('js/modules/canvas-utils.js');
+
+const saca = (fuente, patron, nombre) => {
+  const m = fuente.match(patron);
+  if (!m) { r.ok(false, `no encuentro en el código: ${nombre}`); return null; }
+  return m.slice(1);
+};
+// Un número puede escribirse con coma o con punto según el idioma, y los
+// guiones de los rangos son rayas en unos sitios y guiones en otros.
+const comoSeEscribe = (n) => [n.replace('.', ','), n.replace(',', '.')];
+const normaliza = (t) => t.replace(/[\u2010-\u2015]/g, '-').replace(/\u00a0/g, ' ');
+
+const cifras = [];
+const calidad = saca(antidupJs, /outMime === 'image\/png' \? undefined : ([\d.]+)/, 'calidad JPEG del anti-duplicado');
+if (calidad) cifras.push({ que: 'calidad JPEG del anti-duplicado', formas: comoSeEscribe(calidad[0]) });
+const recorte = saca(antidupJs, /opts\.crop \? rnd\(([\d.]+), ([\d.]+)\)/, 'recorte aleatorio');
+// Sin el signo de porcentaje: en euskera va delante del número («% 1-3»).
+if (recorte) cifras.push({ que: 'recorte por borde',
+  formas: [`${+recorte[0] * 100}-${+recorte[1] * 100}`] });
+const giro = saca(antidupJs, /opts\.rotateMin \? \(signed\(([\d.]+), ([\d.]+)\)/, 'rotación mínima');
+if (giro) cifras.push({ que: 'rotación mínima',
+  formas: [`${giro[0].replace('.', ',')}-${giro[1].replace('.', ',')}`, `${giro[0]}-${giro[1]}`] });
+const ruido = saca(antidupJs, /const n = Math\.round\(rnd\(-(\d+), (\d+)\)\)/, 'ruido');
+if (ruido) cifras.push({ que: 'ruido', formas: [`±${ruido[0]}`] });
+const jitter = saca(antidupJs, /const b = 1 \+ signed\(([\d.]+), ([\d.]+)\)/, 'variación de color');
+if (jitter) cifras.push({ que: 'variación de color',
+  formas: [`${(+jitter[0] * 100).toString().replace('.', ',')}-${(+jitter[1] * 100).toString().replace('.', ',')}`,
+           `${+jitter[0] * 100}-${+jitter[1] * 100}`] });
+const mpx = saca(canvasJs, /export const MAX_PIXELS = (\d+)_?(\d*)_?(\d*)/, 'tope de megapíxeles');
+if (mpx) cifras.push({ que: 'tope de megapíxeles', formas: [String(mpx[0])] });
+// El lado máximo no se escribe en el HTML: el aviso lleva un %n que rellena el
+// código con MAX_SIDE_SAFE. Lo que hay que vigilar es que el hueco siga ahí, o
+// el usuario leería «reducida a px».
+const lado = saca(canvasJs, /export const MAX_SIDE_SAFE = (\d+)/, 'lado máximo seguro');
+const sinHueco = LANGS.filter(l => !/data-toast-info-downscaled="[^"]*%n[^"]*"/.test(html[`${l}/index.html`]));
+r.ok(!!lado && sinHueco.length === 0,
+     `el aviso de reducción deja hueco para el lado máximo (${lado ? lado[0] : '?'} px)` +
+     `${sinHueco.length ? ' — sin %n en ' + sinHueco : ''}`);
+// El deslizador de calidad vive en el HTML, y los cinco idiomas comparten valores.
+const rango = html['es/index.html'].match(/id="edExportQuality" min="(\d+)" max="(\d+)" value="(\d+)"/);
+if (!rango) r.ok(false, 'no encuentro el deslizador de calidad en el HTML');
+else {
+  const [, min, max, val] = rango;
+  const dec = (v) => (Number(v) / 100).toFixed(2);
+  cifras.push({ que: 'calidad mínima del deslizador', formas: comoSeEscribe(dec(min)) });
+  cifras.push({ que: 'calidad máxima del deslizador', formas: comoSeEscribe(dec(max)) });
+  cifras.push({ que: 'calidad de partida del deslizador', formas: comoSeEscribe(dec(val)) });
+  // Los dos deslizadores tienen que decir lo mismo, o la FAQ solo puede acertar
+  // con uno de ellos.
+  const conversor = html['es/index.html'].match(/id="cvQuality" min="(\d+)" max="(\d+)" value="(\d+)"/);
+  r.ok(!!conversor && conversor[1] === min && conversor[2] === max && conversor[3] === val,
+       `el deslizador del conversor y el del editor coinciden (${conversor ? conversor.slice(1).join('/') : 'no está'})`);
+}
+
+for (const lang of LANGS) {
+  const t = normaliza(html[`${lang}/index.html`]);
+  const ausentes = cifras.filter(c => !c.formas.some(f => t.includes(normaliza(f)))).map(c => `${c.que} (${c.formas[0]})`);
+  r.ok(ausentes.length === 0,
+       `/${lang} · las cifras del texto son las del código${ausentes.length ? ' — no aparece ' + ausentes.join('; ') : ''}`);
+}
+
 /* ---------------- Cierre ---------------- */
 console.log(r.fails ? `\n\x1b[31m${r.fails} comprobaciones fallidas\x1b[0m` : '\n\x1b[32mTodo correcto\x1b[0m');
 process.exit(r.fails ? 1 : 0);
