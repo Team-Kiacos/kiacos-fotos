@@ -630,6 +630,36 @@ const fallosMenu = await contrastFailures(page);
 fallosMenu.forEach(f => console.log('     ' + f));
 r.ok(fallosMenu.length === 0, 'el menú de idioma abierto también');
 
+/* ---------------- 8. Métricas de carga ---------------- */
+r.section('Carga (móvil, 4G lento, CPU ×4)');
+const lento = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+const lp = await lento.newPage();
+const cdp = await lento.newCDPSession(lp);
+await cdp.send('Network.enable');
+await cdp.send('Network.emulateNetworkConditions', {
+  offline: false, latency: 150,
+  downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8,
+});
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+await lp.addInitScript(() => {
+  window.__cls = 0;
+  new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; })
+    .observe({ type: 'layout-shift', buffered: true });
+});
+await lp.goto(`${base}/es`, { waitUntil: 'load' });
+await lp.waitForTimeout(2500);
+const metricas = await lp.evaluate(() => ({
+  fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime || 0),
+  cls: Number(window.__cls.toFixed(4)),
+  bytes: performance.getEntriesByType('resource').reduce((a, x) => a + (x.transferSize || x.encodedBodySize || 0), 0),
+  recursos: performance.getEntriesByType('resource').length,
+}));
+r.ok(metricas.cls === 0, `sin desplazamiento de diseño (CLS ${metricas.cls})`);
+r.ok(metricas.fcp > 0 && metricas.fcp < 2500, `primer pintado en ${metricas.fcp} ms`);
+r.ok(metricas.bytes < 400 * 1024,
+     `${Math.round(metricas.bytes / 1024)} KB en ${metricas.recursos} peticiones`);
+await lento.close();
+
 /* ---------------- Cierre ---------------- */
 r.section('Consola y red');
 problemas.forEach(p => console.log('  · ' + p));

@@ -56,4 +56,7 @@ fabrica las imágenes de prueba en la propia página (no hay binarios en el repo
 - Teclado: flechas entre pestañas, tabindex móvil, menú de idioma con Escape y
   diálogos que atrapan el foco y lo devuelven.
 
+- Métricas de carga en móvil con 4G lento y CPU ×4: sin desplazamiento de diseño
+  (CLS 0), primer pintado por debajo de 2,5 s y menos de 400 KB.
+
 Cualquier fallo devuelve código de salida 1.
