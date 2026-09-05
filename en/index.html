@@ -77,7 +77,7 @@
     {"@type":"Question","name":"Do my photos get uploaded to any server?","acceptedAnswer":{"@type":"Answer","text":"No. Processing happens entirely in your browser via the HTML5 Canvas API. Kiacos.fotos has no backend that receives images and no telemetry: not a single byte leaves your device, whether you're editing, converting formats, or applying the duplicate-buster."}},
     {"@type":"Question","name":"Why do I need to modify photos before re-uploading them to Vinted, Wallapop or eBay?","acceptedAnswer":{"@type":"Answer","text":"Those platforms compute a digital fingerprint (hash) of every image and compare it with the ones they already have indexed. If you re-publish the same photo, they flag it as a duplicate, hide your listing, or restrict the account. Kiacos.fotos applies a 1–3% crop per edge, a 0.2–0.5° rotation, minimal brightness tweaks, and strips EXIF metadata: changes invisible to the eye, but enough to alter the hash."}},
     {"@type":"Question","name":"What is the ICO format for and why does it include several resolutions?","acceptedAnswer":{"@type":"Answer","text":"An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16·32·48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target."}},
-    {"@type":"Question","name":"Does it preserve the original quality of my photos?","acceptedAnswer":{"@type":"Answer","text":"Yes. JPEG re-encoding uses 0.95 quality, practically indistinguishable from the original by eye. For WebP you can pick a quality between 0.60 and 1.0. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile."}}
+    {"@type":"Question","name":"Does it preserve the original quality of my photos?","acceptedAnswer":{"@type":"Answer","text":"Yes. JPEG re-encoding uses 0.94 quality, practically indistinguishable from the original by eye. For WebP you can pick a quality between 0.60 and 1.0. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile."}}
   ]
 }
 </script>
@@ -523,7 +523,7 @@
     </details>
     <details>
       <summary>Does it preserve the original quality of my photos?</summary>
-      <p>Yes. JPEG re-encoding uses 0.95 quality, practically indistinguishable from the original by eye. For WebP you can pick a quality between 0.60 and 1.0. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile.</p>
+      <p>Yes. JPEG re-encoding uses 0.94 quality, practically indistinguishable from the original by eye. For WebP you can pick a quality between 0.60 and 1.0. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile.</p>
     </details>
   </section>
 
