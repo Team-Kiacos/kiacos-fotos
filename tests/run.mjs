@@ -403,19 +403,36 @@ if (conTexto) {
        `el texto ocupa lo mismo en pantalla y en el fichero (${(anchoPrev * 100).toFixed(1)} % vs ${(anchoExp * 100).toFixed(1)} %)`);
 }
 
-// Con un texto seleccionado, las teclas de un control son del control: las
-// flechas deben cambiar el desplegable y Supr no debe borrar el texto.
+// Con un texto seleccionado, las teclas de un control son del control: la
+// flecha se queda en el control enfocado y Supr no debe borrar el texto.
+// Se mide sobre el deslizador y no sobre el desplegable: en macOS las flechas
+// sobre un <select> cerrado abren la lista en vez de cambiar el valor, así que
+// mirar su value comprobaba el sistema operativo, no lo que promete el editor.
 await page.click('#edText');
 await page.fill('#edTextInput', 'CONTROL');
 await page.click('#edBtnTextApply');
 await page.waitForTimeout(500);
 const antesTeclas = await brightPixels(page);
-await page.focus('#edExportFormat');
-const formatoAntes = await page.inputValue('#edExportFormat');
-await page.keyboard.press('ArrowDown');
+await page.selectOption('#edExportFormat', 'jpg');
+await page.waitForTimeout(200);
+await page.focus('#edExportQuality');
+const calidadAntes = await page.inputValue('#edExportQuality');
+await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(400);
-r.ok(await page.inputValue('#edExportFormat') !== formatoAntes,
-     'con un texto seleccionado, las flechas siguen cambiando el desplegable');
+const calidadDespues = await page.inputValue('#edExportQuality');
+r.ok(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'edExportQuality' &&
+     calidadDespues !== calidadAntes,
+     `con un texto seleccionado, la flecha sigue siendo del control enfocado (${calidadAntes} → ${calidadDespues})`);
+// El desplegable no se puede comprobar por su valor, pero sí que el editor no
+// le quita la tecla: si alguien llamara a preventDefault, dejaría de navegarse.
+const seLaQuitan = await page.evaluate(() => {
+  const el = document.getElementById('edExportFormat');
+  el.focus();
+  const ev = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+  el.dispatchEvent(ev);
+  return ev.defaultPrevented;
+});
+r.ok(seLaQuitan === false, 'y nadie intercepta la flecha del desplegable');
 await page.focus('#edRotR');
 await page.keyboard.press('Delete');
 await page.waitForTimeout(400);
