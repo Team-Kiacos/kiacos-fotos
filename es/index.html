@@ -305,7 +305,7 @@
         <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" aria-label="Carga una imagen para editar" />
         <div class="editor-canvas-wrap">
           <p class="editor-empty" id="edEmpty">Carga una imagen para empezar a editar.</p>
-          <canvas id="edCanvas" role="img" aria-label="Vista previa de la imagen en edición" style="display:none"></canvas>
+          <canvas id="edCanvas" tabindex="-1" role="img" aria-label="Vista previa de la imagen en edición" style="display:none"></canvas>
           <div class="editor-spinner" id="edSpinner" aria-hidden="true"></div>
         </div>
         <p class="editor-dims" id="edDims" aria-live="polite"></p>

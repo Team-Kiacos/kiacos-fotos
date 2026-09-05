@@ -426,11 +426,16 @@ r.ok(await brightPixels(page) === 0, 'deshacer retira el texto añadido');
 await page.click('#edRedo');
 await page.waitForTimeout(400);
 r.ok(await brightPixels(page) > 0, 'rehacer lo devuelve');
-// Las flechas mueven el texto seleccionado al píxel.
+// Las flechas mueven el texto seleccionado al píxel. El camino natural es
+// pinchar el texto y usarlas: si el lienzo no se queda el foco, las teclas son
+// del botón que lo tenga y no pasa nada. El editor ya pedía el foco al pinchar
+// un texto, pero un <canvas> sin tabindex no lo acepta.
 await page.locator('#edCanvas').scrollIntoViewIfNeeded();
 const caja2 = await page.locator('#edCanvas').boundingBox();
 await page.mouse.click(caja2.x + caja2.width / 2, caja2.y + caja2.height / 2);
 await page.waitForTimeout(250);
+r.ok(await page.evaluate(() => document.activeElement?.id) === 'edCanvas',
+     'pinchar un texto deja el foco en el lienzo');
 const marcoIzq = () => page.evaluate(() => {
   const c = document.getElementById('edCanvas');
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
