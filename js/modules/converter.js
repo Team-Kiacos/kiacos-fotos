@@ -154,7 +154,7 @@ function renderGrid() {
         <p class="tile__name" title="${escHtml(item.name)}">${escHtml(item.name)}</p>
         <span class="tile__status status--pending">${escHtml(tx('statusPending', 'Pending'))}</span>
         <div class="tile__bar"><div class="tile__bar-fill"></div></div>
-        <button class="tile__dl" type="button">${escHtml(tx('btnDownload', 'Download'))}</button>
+        <button class="tile__dl" type="button" aria-label="${escHtml(tx('btnDownload', 'Download'))} — ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Download'))}</button>
       </div>
     `;
     item.tileEl = tile;

@@ -18,14 +18,19 @@ function getInitialTab() {
   return VALID_TABS.has(h) ? h : DEFAULT_TAB;
 }
 
-function setTab(name) {
+function setTab(name, { focus = false } = {}) {
   if (!VALID_TABS.has(name)) name = DEFAULT_TAB;
   document.querySelectorAll('.tab-panel').forEach(p => {
     p.classList.toggle('is-active', p.dataset.tab === name);
   });
   document.querySelectorAll('.tabs-nav__btn').forEach(b => {
-    b.classList.toggle('is-active', b.dataset.tabTarget === name);
-    b.setAttribute('aria-selected', String(b.dataset.tabTarget === name));
+    const on = b.dataset.tabTarget === name;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-selected', String(on));
+    // Tabindex móvil (APG): sólo la pestaña activa entra en el orden de
+    // tabulación; entre pestañas se navega con las flechas.
+    b.tabIndex = on ? 0 : -1;
+    if (on && focus) b.focus();
   });
   if (window.location.hash !== `#${name}`) {
     history.replaceState(null, '', `#${name}`);
@@ -33,8 +38,23 @@ function setTab(name) {
 }
 
 function wireTabs() {
-  document.querySelectorAll('.tabs-nav__btn').forEach(b => {
+  const btns = Array.from(document.querySelectorAll('.tabs-nav__btn'));
+  btns.forEach(b => {
     b.addEventListener('click', () => setTab(b.dataset.tabTarget));
+  });
+  const nav = document.querySelector('.tabs-nav');
+  nav?.addEventListener('keydown', (e) => {
+    const i = btns.indexOf(document.activeElement);
+    if (i === -1) return;
+    const last = btns.length - 1;
+    let next = null;
+    if (e.key === 'ArrowRight') next = i === last ? 0 : i + 1;
+    else if (e.key === 'ArrowLeft') next = i === 0 ? last : i - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = last;
+    if (next === null) return;
+    e.preventDefault();
+    setTab(btns[next].dataset.tabTarget, { focus: true });
   });
   window.addEventListener('hashchange', () => {
     const h = (window.location.hash || '').replace('#', '');
@@ -46,18 +66,38 @@ function wireLangSwitcher() {
   const trigger = document.getElementById('langTrigger');
   const menu = trigger?.closest('.menu');
   if (!trigger || !menu) return;
+  const items = Array.from(menu.querySelectorAll('[data-lang]'));
+
+  const setOpen = (open, { focusFirst = false } = {}) => {
+    menu.classList.toggle('is-open', open);
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open && focusFirst) items[0]?.focus();
+  };
+
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();
-    menu.classList.toggle('is-open');
+    setOpen(!menu.classList.contains('is-open'));
+  });
+  trigger.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true, { focusFirst: true }); }
   });
   document.addEventListener('click', (e) => {
-    if (!menu.contains(e.target)) menu.classList.remove('is-open');
+    if (!menu.contains(e.target)) setOpen(false);
   });
-  menu.querySelectorAll('[data-lang]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const lang = btn.dataset.lang;
+  menu.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    setOpen(false);
+    trigger.focus();
+  });
+
+  // Los ítems son enlaces reales (funcionan sin JS y se pueden abrir en otra
+  // pestaña); aquí sólo se les añade el hash de la pestaña activa.
+  items.forEach(link => {
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
       const hash = window.location.hash || `#${DEFAULT_TAB}`;
-      window.location.href = `/${lang}/${hash}`;
+      window.location.href = `/${link.dataset.lang}/${hash}`;
     });
   });
 }

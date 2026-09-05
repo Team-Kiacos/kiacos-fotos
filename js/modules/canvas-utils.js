@@ -161,6 +161,9 @@ export function toast(msg, type = 'info', ttl = 4500) {
   el.className = 'toast' + (type === 'error' ? ' toast--error' :
                             type === 'warn' ? ' toast--warn' :
                             type === 'success' ? ' toast--success' : '');
+  // La pila es aria-live="polite"; un error debe interrumpir al lector de
+  // pantalla en vez de esperar turno.
+  if (type === 'error') el.setAttribute('role', 'alert');
   el.textContent = msg;
   stack.appendChild(el);
   setTimeout(() => {

@@ -102,6 +102,7 @@
   color: var(--fk-muted);
   font: 600 13.5px/1 var(--fk-font);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: background var(--fk-fast) var(--fk-ease), color var(--fk-fast) var(--fk-ease);
 }

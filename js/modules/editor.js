@@ -339,11 +339,36 @@ function updateUi() {
 
 /* ---------- Modals: crop, resize, text ---------- */
 
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), ' +
+                  'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+let modalReturnFocus = null;
+
+function focusablesIn(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE)).filter(el => el.offsetParent !== null);
+}
+
+/* Un diálogo con aria-modal necesita foco dentro, Escape para salir y devolver
+   el foco a quien lo abrió; sin eso el teclado se queda detrás del velo. */
+function openModal(backdrop, firstFocus) {
+  modalReturnFocus = document.activeElement;
+  backdrop.classList.add('is-open');
+  (firstFocus || focusablesIn(backdrop)[0])?.focus();
+}
+
+function closeModal(backdrop) {
+  backdrop.classList.remove('is-open');
+  if (backdrop === els.cropModal) deactivateCropOverlay();
+  const back = modalReturnFocus;
+  modalReturnFocus = null;
+  if (back && document.contains(back)) back.focus();
+}
+
 function openCropModal() {
   if (!state.baseSource) return;
   activateCropOverlay();
   syncCropInputsFromRect();
-  els.cropModal.classList.add('is-open');
+  openModal(els.cropModal, els.cropTop);
 }
 
 function openResizeModal() {
@@ -352,7 +377,7 @@ function openResizeModal() {
   els.resizeW.value = dims.w;
   els.resizeH.value = dims.h;
   els.resizeLock.checked = true;
-  els.resizeModal.classList.add('is-open');
+  openModal(els.resizeModal, els.resizeW);
 }
 
 function openTextModal() {
@@ -360,7 +385,7 @@ function openTextModal() {
   els.textInput.value = '';
   els.textSize.value = 48;
   els.textColor.value = '#ffffff';
-  els.textModal.classList.add('is-open');
+  openModal(els.textModal, els.textInput);
 }
 
 function wireModals() {
@@ -383,14 +408,10 @@ function wireModals() {
       toast(tx('warnCropInvalid', 'Crop values too large.'), 'warn');
       return;
     }
-    els.cropModal.classList.remove('is-open');
-    deactivateCropOverlay();
+    closeModal(els.cropModal);
     pushOp({ type: 'crop', params: { top: t, right: r, bottom: b, left: l } });
   });
-  els.btnCropCancel.addEventListener('click', () => {
-    els.cropModal.classList.remove('is-open');
-    deactivateCropOverlay();
-  });
+  els.btnCropCancel.addEventListener('click', () => closeModal(els.cropModal));
   [els.cropTop, els.cropRight, els.cropBottom, els.cropLeft].forEach(inp => {
     inp.addEventListener('input', syncRectFromCropInputs);
   });
@@ -411,18 +432,18 @@ function wireModals() {
   els.btnResizeApply.addEventListener('click', () => {
     const w = clamp(Math.round(Number(els.resizeW.value)), 1, 12000);
     const h = clamp(Math.round(Number(els.resizeH.value)), 1, 12000);
-    els.resizeModal.classList.remove('is-open');
+    closeModal(els.resizeModal);
     pushOp({ type: 'resize', params: { w, h } });
   });
-  els.btnResizeCancel.addEventListener('click', () => els.resizeModal.classList.remove('is-open'));
+  els.btnResizeCancel.addEventListener('click', () => closeModal(els.resizeModal));
 
   els.btnTextApply.addEventListener('click', () => {
     const text = els.textInput.value.trim();
-    if (!text) { els.textModal.classList.remove('is-open'); return; }
+    if (!text) { closeModal(els.textModal); return; }
     const fontSize = clamp(Math.round(Number(els.textSize.value)), 8, 400);
     const color = els.textColor.value || '#ffffff';
     const font = (els.textFont && els.textFont.value) || 'Inter, system-ui, sans-serif';
-    els.textModal.classList.remove('is-open');
+    closeModal(els.textModal);
     state.textOverlays.push({
       id: Math.random().toString(36).slice(2, 11),
       text, fontSize, color,
@@ -432,15 +453,19 @@ function wireModals() {
     scheduleRerender();
     updateUi();
   });
-  els.btnTextCancel.addEventListener('click', () => els.textModal.classList.remove('is-open'));
+  els.btnTextCancel.addEventListener('click', () => closeModal(els.textModal));
 
-  // Click backdrop to close
+  // Cerrar al pulsar el velo, con Escape, y atrapar el tabulador dentro.
   [els.cropModal, els.resizeModal, els.textModal].forEach(m => {
-    m.addEventListener('click', (e) => {
-      if (e.target === m) {
-        m.classList.remove('is-open');
-        if (m === els.cropModal) deactivateCropOverlay();
-      }
+    m.addEventListener('click', (e) => { if (e.target === m) closeModal(m); });
+    m.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(m); return; }
+      if (e.key !== 'Tab') return;
+      const f = focusablesIn(m);
+      if (f.length === 0) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
   });
 }

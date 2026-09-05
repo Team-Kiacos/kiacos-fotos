@@ -131,15 +131,15 @@
     <div class="app-header__controls">
       <span class="fk-badge">100 % LOCAL</span>
       <div class="menu">
-        <button type="button" id="langTrigger" class="btn--icon" aria-haspopup="true" aria-label="Language">
+        <button type="button" id="langTrigger" class="btn--icon" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu" aria-label="Language">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         </button>
-        <div class="menu__panel" role="menu">
-            <button class="menu__item" type="button" data-lang="es"><span class="menu__code">ES</span>Español</button>
-            <button class="menu__item is-current" type="button" data-lang="en"><span class="menu__code">EN</span>English</button>
-            <button class="menu__item" type="button" data-lang="fr"><span class="menu__code">FR</span>Français</button>
-            <button class="menu__item" type="button" data-lang="de"><span class="menu__code">DE</span>Deutsch</button>
-            <button class="menu__item" type="button" data-lang="eu"><span class="menu__code">EU</span>Euskara</button>
+        <div class="menu__panel" id="langMenu" aria-label="Language">
+            <a class="menu__item" href="/es/" hreflang="es" data-lang="es"><span class="menu__code">ES</span>Español</a>
+            <a class="menu__item is-current" href="/en/" hreflang="en" data-lang="en" aria-current="page"><span class="menu__code">EN</span>English</a>
+            <a class="menu__item" href="/fr/" hreflang="fr" data-lang="fr"><span class="menu__code">FR</span>Français</a>
+            <a class="menu__item" href="/de/" hreflang="de" data-lang="de"><span class="menu__code">DE</span>Deutsch</a>
+            <a class="menu__item" href="/eu/" hreflang="eu" data-lang="eu"><span class="menu__code">EU</span>Euskara</a>
         </div>
       </div>
     </div>
@@ -153,13 +153,13 @@
 
   <!-- TABS NAV -->
   <nav class="tabs-nav" role="tablist" aria-label="Tools">
-    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="antidup" aria-selected="true">Duplicate-buster</button>
-    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="editor" aria-selected="false">Editor</button>
-    <button class="tabs-nav__btn" type="button" role="tab" data-tab-target="converter" aria-selected="false">Converter</button>
+    <button class="tabs-nav__btn" type="button" role="tab" id="tab-antidup" aria-controls="panel-antidup" data-tab-target="antidup" aria-selected="true" tabindex="0">Duplicate-buster</button>
+    <button class="tabs-nav__btn" type="button" role="tab" id="tab-editor" aria-controls="panel-editor" data-tab-target="editor" aria-selected="false" tabindex="-1">Editor</button>
+    <button class="tabs-nav__btn" type="button" role="tab" id="tab-converter" aria-controls="panel-converter" data-tab-target="converter" aria-selected="false" tabindex="-1">Converter</button>
   </nav>
 
   <!-- TAB: ANTIDUP -->
-  <section class="tab-panel is-active" data-tab="antidup" role="tabpanel" aria-label="Duplicate-buster">
+  <section class="tab-panel is-active" id="panel-antidup" data-tab="antidup" role="tabpanel" aria-labelledby="tab-antidup">
     <div class="card">
       <div class="dropzone" id="adDropzone" role="button" tabindex="0" aria-label="Drag images or click to select">
         <div class="dropzone__icon" aria-hidden="true">
@@ -280,7 +280,7 @@
   </section>
 
   <!-- TAB: EDITOR -->
-  <section class="tab-panel" data-tab="editor" role="tabpanel" aria-label="Editor">
+  <section class="tab-panel" id="panel-editor" data-tab="editor" role="tabpanel" aria-labelledby="tab-editor">
     <div class="editor-grid">
       <div class="editor-stage" id="edStage">
         <div class="dropzone" id="edDropzone" role="button" tabindex="0" aria-label="Upload an image to edit">
@@ -406,7 +406,7 @@
   </section>
 
   <!-- TAB: CONVERTER -->
-  <section class="tab-panel" data-tab="converter" role="tabpanel" aria-label="Converter">
+  <section class="tab-panel" id="panel-converter" data-tab="converter" role="tabpanel" aria-labelledby="tab-converter">
     <div class="card">
       <div class="dropzone" id="cvDropzone" role="button" tabindex="0" aria-label="Drag images to convert">
         <div class="dropzone__icon" aria-hidden="true">
@@ -556,9 +556,9 @@
   </div>
 </div>
 
-<div class="modal-backdrop" id="edResizeModal" role="dialog" aria-modal="true">
+<div class="modal-backdrop" id="edResizeModal" role="dialog" aria-modal="true" aria-labelledby="edResizeTitle">
   <div class="modal">
-    <h3>Resize</h3>
+    <h3 id="edResizeTitle">Resize</h3>
     <div class="modal__row">
       <label>Width (px)<input type="number" id="edResizeW" min="1" max="12000" value="1024" /></label>
       <label>Height (px)<input type="number" id="edResizeH" min="1" max="12000" value="1024" /></label>
@@ -571,9 +571,9 @@
   </div>
 </div>
 
-<div class="modal-backdrop" id="edTextModal" role="dialog" aria-modal="true">
+<div class="modal-backdrop" id="edTextModal" role="dialog" aria-modal="true" aria-labelledby="edTextTitle">
   <div class="modal">
-    <h3>Add text</h3>
+    <h3 id="edTextTitle">Add text</h3>
     <div class="modal__row" style="flex-direction:column">
       <label>Text<input type="text" id="edTextInput" maxlength="120" /></label>
     </div>
