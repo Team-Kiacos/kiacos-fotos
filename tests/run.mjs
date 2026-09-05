@@ -614,6 +614,8 @@ await roto.close();
 
 /* ---------------- 7. Contraste ---------------- */
 r.section('Contraste (WCAG AA)');
+await page.goto(`${base}/es`, { waitUntil: 'load' });
+await page.waitForTimeout(300);
 for (const tab of ['antidup', 'editor', 'converter']) {
   await page.click(`[data-tab-target="${tab}"]`);
   await page.waitForTimeout(200);
@@ -621,6 +623,12 @@ for (const tab of ['antidup', 'editor', 'converter']) {
   fallos.forEach(f => console.log('     ' + f));
   r.ok(fallos.length === 0, `pestaña ${tab} · todo el texto legible llega al mínimo`);
 }
+// El menú de idioma, con sus códigos de dos letras a 10 px.
+await page.click('#langTrigger');
+await page.waitForTimeout(250);
+const fallosMenu = await contrastFailures(page);
+fallosMenu.forEach(f => console.log('     ' + f));
+r.ok(fallosMenu.length === 0, 'el menú de idioma abierto también');
 
 /* ---------------- Cierre ---------------- */
 r.section('Consola y red');

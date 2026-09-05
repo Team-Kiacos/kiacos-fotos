@@ -122,9 +122,11 @@ details.menu[open] > .menu__panel { display: block; }
   width: 28px;
   font: 800 10px/1 var(--fk-font);
   letter-spacing: 1.4px;
-  color: var(--fk-muted-2);
+  /* A 10 px, --fk-muted-2 no llega al contraste mínimo. La jerarquía frente al
+     nombre del idioma la marcan el tamaño y el espaciado, no el tono. */
+  color: var(--fk-muted);
 }
-.menu__item:hover .menu__code { color: var(--fk-muted); }
+.menu__item:hover .menu__code { color: var(--fk-text); }
 .menu__item.is-current .menu__code { color: var(--fk-on-accent); }
 
 /* ---------- Switch ---------- */
