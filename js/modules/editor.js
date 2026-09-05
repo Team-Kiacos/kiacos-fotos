@@ -4,7 +4,7 @@
    ============================================================ */
 
 import {
-  ACCEPTED_TYPES, MAX_BYTES,
+  ACCEPTED_TYPES, MAX_BYTES, MAX_SIDE_SAFE,
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob,
   SUPPORTS_FILTER,
@@ -154,6 +154,12 @@ async function loadFile(file) {
     // se reduce a un lado seguro. Sin esto una foto de 50 MP reserva ~200 MB
     // por cada canvas de la cadena de operaciones.
     const safe = computeSafeScale(src.width, src.height);
+    // Reducir en silencio y exportar más pequeño de lo esperado sería una
+    // sorpresa desagradable: mejor decirlo.
+    if (safe < 1) {
+      toast(String(tx('infoDownscaled', 'Imagen muy grande: reducida a %n px de lado.'))
+              .replace('%n', String(MAX_SIDE_SAFE)), 'warn', 6000);
+    }
     state.baseSource = src.source;
     state.baseDispose = src.dispose;
     state.baseWidth = Math.max(1, Math.round(src.width * safe));

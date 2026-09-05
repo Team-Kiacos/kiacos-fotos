@@ -527,6 +527,40 @@ for (const tab of ['antidup', 'editor', 'converter']) {
 }
 await movil.close();
 
+/* ---------------- 6f. Aviso de reducción ---------------- */
+r.section('Imágenes por encima del tope de 24 Mpx');
+// Se reducen a 4000 px de lado; hacerlo en silencio sorprendería a quien
+// exporta esperando el original.
+const gordo = await browser.newContext({ acceptDownloads: true });
+const gp = await gordo.newPage();
+await gp.goto(`${base}/es#editor`, { waitUntil: 'load' });
+const enorme = await makeImage(gp, { w: 6000, h: 5000, type: 'image/jpeg' });
+await upload(gp, 'edFileInput', 'enorme.jpg', enorme, 'image/jpeg');
+await gp.waitForTimeout(3500);
+const avisoRed = (await gp.$$eval('.toast', ts => ts.map(t => t.textContent))).join(' ');
+r.ok(/4000/.test(avisoRed), `avisa de la reducción (${avisoRed.slice(0, 60)})`);
+r.ok((await gp.textContent('#edDims')).trim() === '4000 × 3333 px',
+     `y el tamaño anunciado es el real (${(await gp.textContent('#edDims')).trim()})`);
+const dlEnorme = gp.waitForEvent('download', { timeout: 60000 }).catch(() => null);
+await gp.selectOption('#edExportFormat', 'jpg');
+await gp.click('#edBtnExport');
+const salidaEnorme = await dlEnorme;
+if (salidaEnorme) {
+  const bytes = await (await import('node:fs/promises')).readFile(await salidaEnorme.path());
+  const dims = await gp.evaluate(async (b) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(b)], { type: 'image/jpeg' }));
+    return [bmp.width, bmp.height];
+  }, Array.from(bytes));
+  r.ok(dims[0] === 4000, `y exporta exactamente ese tamaño ${dims}`);
+}
+// Con una imagen normal no debe aparecer el aviso.
+await gp.goto(`${base}/es?limpio#editor`, { waitUntil: 'load' });
+await gp.waitForTimeout(400);
+await upload(gp, 'edFileInput', 'normal.png', foto, 'image/png');
+await gp.waitForTimeout(900);
+r.ok((await gp.$$eval('.toast', ts => ts.length)) === 0, 'y no avisa cuando no hace falta');
+await gordo.close();
+
 /* ---------------- 6e. Filtros sin ctx.filter ---------------- */
 r.section('Filtros en un navegador sin ctx.filter');
 // Safari no soportó ctx.filter hasta la 16.4. El camino de respaldo debe dar

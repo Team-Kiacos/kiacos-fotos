@@ -3,7 +3,7 @@
    ============================================================ */
 
 import {
-  MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD,
+  MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD, MAX_SIDE_SAFE,
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
   toast, tx, uid, escHtml, swapExt, reserveName, formatBytes,
@@ -259,6 +259,7 @@ async function runPipeline() {
   const icoSizes = fmt === 'ico' ? getIcoSizes() : [];
   // Los que se saltan por estar ya convertidos siguen ocupando su nombre.
   const usedNames = new Set(state.queue.filter(it => it.outName).map(it => it.outName));
+  state.reducidas = false;
   if (fmt === 'ico' && icoSizes.length === 0) {
     toast(tx('warnIcoSizes', 'Select at least one size.'), 'warn');
     state.isProcessing = false;
@@ -324,6 +325,11 @@ async function runPipeline() {
     if (single) downloadBlob(single.outBlob, single.outName);
   }
 
+  if (state.reducidas) {
+    toast(String(tx('infoDownscaled', 'Imagen muy grande: reducida a %n px de lado.'))
+            .replace('%n', String(MAX_SIDE_SAFE)), 'warn', 6000);
+  }
+
   state.isProcessing = false;
   updateCta();
   setTimeout(() => els.globalProgress.classList.remove('active'), 600);
@@ -333,6 +339,7 @@ async function convertFile(file, fmt, quality, icoSizes, usedNames) {
   const src = await loadImageSource(file);
   const { width: iw, height: ih } = src;
   const scale = computeSafeScale(iw, ih);
+  if (scale < 1) state.reducidas = true;
   const dw = Math.max(1, Math.round(iw * scale));
   const dh = Math.max(1, Math.round(ih * scale));
 
