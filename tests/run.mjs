@@ -5,7 +5,7 @@
    Uso:  node tests/run.mjs        (necesita Playwright: npm i -D playwright)
 */
 import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable,
-         withFakeExif, tieneExif, compararPixeles } from './lib.mjs';
+         withFakeExif, tieneExif, compararPixeles, parseIco, bandasTransparentes } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -120,6 +120,54 @@ const dlIcoP = page.waitForEvent('download', { timeout: 20000 }).catch(() => nul
 await page.click('#cvBtnProcess');
 const dlIco = await dlIcoP;
 r.ok(!!dlIco && dlIco.suggestedFilename().endsWith('.ico'), `salida ICO (${dlIco && dlIco.suggestedFilename()})`);
+
+// El .ico se escribe byte a byte a mano: conviene abrirlo y mirarlo.
+if (dlIco) {
+  const bytes = await (await import('node:fs/promises')).readFile(await dlIco.path());
+  const ico = parseIco(bytes);
+  r.ok(ico.problemas.length === 0,
+       `la cabecera del ICO es válida${ico.problemas.length ? ' — ' + ico.problemas.join('; ') : ''}`);
+  r.ok(ico.n === 3 && ico.entradas.every(e => e.tipo === 'dib'),
+       `el preset «favicon» da 16·32·48 en DIB (${ico.entradas.map(e => e.ancho + e.tipo[0]).join(' ')})`);
+  // La fuente es 400×100: encajada sin deformar deja 18 filas vacías arriba y
+  // abajo de un icono de 48 (48 × 100/400 = 12 de contenido).
+  const e48 = ico.entradas.find(e => e.ancho === 48);
+  const bandas = bandasTransparentes(e48.carga, 48);
+  r.ok(Math.abs(bandas.arriba - 18) <= 2 && Math.abs(bandas.abajo - 18) <= 2,
+       `una imagen alargada se encaja sin deformar (${bandas.arriba}/${bandas.abajo} filas vacías)`);
+}
+
+// Los presets de más resoluciones incluyen PNG para 64 y 256.
+await page.click('[data-ico-preset="all"]');
+const dlTodas = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await page.click('#cvBtnProcess');
+const todas = await dlTodas;
+if (todas) {
+  const ico = parseIco(await (await import('node:fs/promises')).readFile(await todas.path()));
+  r.ok(ico.problemas.length === 0 && ico.n === 5 &&
+       ico.entradas.filter(e => e.tipo === 'png').map(e => e.ancho).join(',') === '64,256',
+       `el preset «todas» da 16·32·48·64·256 con PNG en 64 y 256 (${ico.entradas.map(e => e.ancho + e.tipo[0]).join(' ')})`);
+}
+
+// Cambiar la calidad tiene que rehacer la conversión, no devolver la anterior.
+await page.click('#cvBtnClear');
+const paraCalidad = await makeImage(page, { w: 400, h: 400, type: 'image/png' });
+await upload(page, 'cvFileInput', 'q.png', paraCalidad, 'image/png');
+await page.selectOption('#cvFormat', 'jpg');
+await page.waitForTimeout(200);
+const tam = async (calidad) => {
+  await page.locator('#cvQuality').evaluate((el, v) => {
+    el.value = v; el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, calidad);
+  const d = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+  await page.click('#cvBtnProcess');
+  const dl = await d;
+  return dl ? (await (await import('node:fs/promises')).readFile(await dl.path())).length : 0;
+};
+const alta = await tam('100');
+const baja = await tam('60');
+r.ok(baja > 0 && baja < alta * 0.9,
+     `bajar la calidad rehace la conversión (${alta} → ${baja} bytes)`);
 
 // Dos ficheros distintos que darían el mismo nombre no deben pisarse.
 await page.click('#cvBtnClear');

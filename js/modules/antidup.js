@@ -237,6 +237,8 @@ async function runPipeline(dlMode) {
   els.globalProgressBar.style.width = '0%';
 
   const opts = readOpts();
+  // Las opciones forman parte del resultado: si cambian, hay que rehacerlo.
+  const firma = JSON.stringify(opts);
   // Los que se saltan por estar ya procesados siguen ocupando su nombre.
   const usedNames = new Set(state.queue.filter(it => it.outName).map(it => it.outName));
   const streamMode = dlMode === 'individual' || state.queue.length > STREAM_THRESHOLD;
@@ -247,13 +249,14 @@ async function runPipeline(dlMode) {
   let okCount = 0;
   for (let i = 0; i < state.queue.length; i++) {
     const item = state.queue[i];
-    if (item.status === 'done' && !streamMode && item.outBlob) { okCount++; continue; }
+    if (item.status === 'done' && !streamMode && item.outBlob && item.outSig === firma) { okCount++; continue; }
 
     setTileStatus(item, 'processing', tx('statusProcessing', 'Processing…'), 5);
     try {
       await new Promise(res => requestAnimationFrame(res));
       const { blob, outName } = await processFile(item.file, opts, usedNames);
       item.outName = outName;
+      item.outSig = firma;
       if (streamMode) {
         downloadBlob(blob, outName);
         item.outBlob = null;

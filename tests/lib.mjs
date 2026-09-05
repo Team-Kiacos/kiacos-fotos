@@ -206,3 +206,52 @@ export const compararPixeles = (page, a, b) => page.evaluate(async ([ba, bb]) =>
   return { fraccionDistinta: distintos / total, diferenciaMedia: suma / total,
            dims: [[A.width, A.height], [B.width, B.height]] };
 }, [Array.from(a), Array.from(b)]);
+
+/* Lee la cabecera de un .ico. La codificación es binaria y a mano
+   (js/modules/ico.js), así que conviene comprobarla byte a byte. */
+export function parseIco(buf) {
+  const problemas = [];
+  if (buf.readUInt16LE(0) !== 0) problemas.push('reservado != 0');
+  if (buf.readUInt16LE(2) !== 1) problemas.push('tipo != 1 (ICO)');
+  const n = buf.readUInt16LE(4);
+  const entradas = [];
+  for (let i = 0; i < n; i++) {
+    const p = 6 + i * 16;
+    const ancho = buf.readUInt8(p) || 256;       // 0 significa 256
+    const alto = buf.readUInt8(p + 1) || 256;
+    const bytes = buf.readUInt32LE(p + 8);
+    const offset = buf.readUInt32LE(p + 12);
+    if (offset + bytes > buf.length) problemas.push(`entrada ${i}: se sale del fichero`);
+    const carga = buf.subarray(offset, offset + bytes);
+    const esPng = carga.length > 8 && carga.readUInt32BE(0) === 0x89504e47;
+    const esDib = carga.length > 4 && carga.readUInt32LE(0) === 40;
+    if (!esPng && !esDib) problemas.push(`entrada ${i}: la carga no es ni PNG ni DIB`);
+    if (ancho < 64 && !esDib) problemas.push(`entrada ${i} (${ancho}px): debería ser DIB`);
+    if (ancho >= 64 && !esPng) problemas.push(`entrada ${i} (${ancho}px): debería ser PNG`);
+    if (buf.readUInt16LE(p + 6) !== 32) problemas.push(`entrada ${i}: no declara 32 bits`);
+    entradas.push({ ancho, alto, bytes, offset, tipo: esPng ? 'png' : 'dib', carga });
+  }
+  // Las cargas no pueden solaparse ni pisar la cabecera.
+  const orden = [...entradas].sort((a, b) => a.offset - b.offset);
+  let fin = 6 + n * 16;
+  for (const e of orden) {
+    if (e.offset < fin) problemas.push(`la entrada de ${e.ancho}px se solapa con lo anterior`);
+    fin = e.offset + e.bytes;
+  }
+  return { n, entradas, problemas };
+}
+
+/* Filas totalmente transparentes de un DIB BGRA de 32 bits, contadas por arriba
+   y por abajo (los datos van de abajo arriba). Delata si la imagen se estiró en
+   vez de encajarse conservando la proporción. */
+export function bandasTransparentes(dib, lado) {
+  const px = 40;
+  const vacia = (fila) => {
+    for (let x = 0; x < lado; x++) if (dib[px + (fila * lado + x) * 4 + 3] !== 0) return false;
+    return true;
+  };
+  let abajo = 0, arriba = 0;
+  while (abajo < lado && vacia(abajo)) abajo++;
+  while (arriba < lado - abajo && vacia(lado - 1 - arriba)) arriba++;
+  return { arriba, abajo };  // «abajo» en el fichero = arriba en pantalla
+}

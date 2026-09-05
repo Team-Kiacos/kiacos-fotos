@@ -266,6 +266,12 @@ async function runPipeline() {
     return;
   }
 
+  // Reprocesar solo lo que haga falta, pero teniendo en cuenta TODOS los
+  // ajustes: antes bastaba con que el formato coincidiera, así que cambiar la
+  // calidad o las resoluciones del ICO y volver a convertir devolvía el
+  // resultado anterior.
+  const firma = `${fmt}|${fmt === 'ico' ? icoSizes.join('-') : quality}`;
+
   const streamMode = state.queue.length > STREAM_THRESHOLD;
   if (streamMode) {
     toast(fill(tx('infoStreamMode', 'Lote grande (más de %n). Se descargan una a una.'), STREAM_THRESHOLD), 'info');
@@ -274,14 +280,14 @@ async function runPipeline() {
   let okCount = 0;
   for (let i = 0; i < state.queue.length; i++) {
     const item = state.queue[i];
-    if (item.status === 'done' && item.outBlob && item.outFmt === fmt && !streamMode) { okCount++; continue; }
+    if (item.status === 'done' && item.outBlob && item.outSig === firma && !streamMode) { okCount++; continue; }
 
     setTileStatus(item, 'processing', tx('statusProcessing', 'Processing…'), 5);
     try {
       await new Promise(res => requestAnimationFrame(res));
       const { blob, outName } = await convertFile(item.file, fmt, quality, icoSizes, usedNames);
       item.outName = outName;
-      item.outFmt = fmt;
+      item.outSig = firma;
       if (streamMode) {
         downloadBlob(blob, outName);
         item.outBlob = null;
