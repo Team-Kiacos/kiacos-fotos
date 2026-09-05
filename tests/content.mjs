@@ -252,6 +252,13 @@ r.ok(eternas.length === 0, `js y css revalidan${eternas.length ? ' — ' + etern
 const sinCache = locs.map(l => l.slice(BASE.length) || '/').filter(ruta => cacheDe(ruta).length === 0);
 r.ok(sinCache.length === 0, `las 15 URL públicas llevan Cache-Control${sinCache.length ? ' — ' + sinCache : ''}`);
 
+// Una rewrite comodín deja el estado de cualquier URL desconocida en manos de
+// un caso especial: que el destino sea justo 404.html. Sin ella, Firebase sirve
+// 404.html con estado 404 por su cuenta.
+const comodines = (hosting.rewrites || []).filter(rw => rw.source === '**');
+r.ok(comodines.length === 0,
+     `sin rewrite comodín${comodines.length ? ' — ' + JSON.stringify(comodines) : ''}`);
+
 /* ---------------- Cierre ---------------- */
 console.log(r.fails ? `\n\x1b[31m${r.fails} comprobaciones fallidas\x1b[0m` : '\n\x1b[32mTodo correcto\x1b[0m');
 process.exit(r.fails ? 1 : 0);

@@ -26,8 +26,7 @@
         { "source": "/en", "destination": "/en/index.html" },
         { "source": "/fr", "destination": "/fr/index.html" },
         { "source": "/de", "destination": "/de/index.html" },
-        { "source": "/eu", "destination": "/eu/index.html" },
-        { "source": "**", "destination": "/404.html" }
+        { "source": "/eu", "destination": "/eu/index.html" }
       ],
       "headers": [
         {
