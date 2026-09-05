@@ -6,7 +6,7 @@
 */
 import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable,
          withFakeExif, tieneExif, compararPixeles, parseIco, bandasTransparentes,
-         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo, sinCtxFilter, colorMedio } from './lib.mjs';
+         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo, sinCtxFilter, colorMedio, textoCortado } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -472,6 +472,17 @@ r.ok(cortadasEu.length === 0,
      `a 360 px las pestañas en euskera no se cortan${cortadasEu.length ? ' — ' + cortadasEu : ''}`);
 r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
      'y la página sigue sin desplazarse en horizontal');
+
+// Barrido de recortes en las tres pestañas, en el idioma de etiquetas más
+// largas y en el ancho más apretado.
+for (const tab of ['antidup', 'editor', 'converter']) {
+  await mp.goto(`${base}/eu#${tab}`, { waitUntil: 'load' });
+  await mp.waitForTimeout(250);
+  if (tab === 'converter') { await mp.selectOption('#cvFormat', 'ico'); await mp.waitForTimeout(150); }
+  const cortado = await textoCortado(mp);
+  cortado.forEach(c => console.log('     ' + c));
+  r.ok(cortado.length === 0, `a 360 px nada se corta en la pestaña ${tab}`);
+}
 await movil.close();
 
 /* ---------------- 6e. Filtros sin ctx.filter ---------------- */

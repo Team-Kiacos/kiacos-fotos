@@ -309,3 +309,19 @@ export const colorMedio = (page) => page.evaluate(() => {
   for (let i = 0; i < d.length; i += 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
   return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
 });
+
+/* Texto recortado por un overflow oculto (y sin elipsis, que sí es intencional).
+   Es como se descubrió que las pestañas en euskera se partían por la mitad. */
+export const textoCortado = (page) => page.evaluate(() => {
+  const out = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!el.offsetParent) continue;
+    const cs = getComputedStyle(el);
+    if (!['hidden', 'clip'].includes(cs.overflowX) || cs.textOverflow === 'ellipsis') continue;
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
+      out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ` +
+               `"${el.textContent.trim().slice(0, 30)}"`);
+    }
+  }
+  return [...new Set(out)];
+});
