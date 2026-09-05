@@ -554,6 +554,16 @@ await pp.evaluate(() => {
 await pp.waitForTimeout(300);
 r.ok(antesTexto === 1 && await pp.locator('#cvImgGrid .tile').count() === 1,
      'el conversor la acepta y pegar texto no hace nada');
+// Con un diálogo abierto, el pegado es del usuario: no debe tirarle el trabajo.
+await pp.click('[data-tab-target="editor"]');
+await pp.waitForTimeout(300);
+const antesDialogo = (await pp.textContent('#edDims')).trim();
+await pp.click('#edText');
+await pp.waitForTimeout(400);
+await pegarImagen(pp, await makeImage(pp, { w: 900, h: 200, type: 'image/png' }));
+await pp.waitForTimeout(700);
+r.ok((await pp.textContent('#edDims')).trim() === antesDialogo,
+     `pegar con un diálogo abierto no descarta la imagen en curso (${antesDialogo})`);
 await pegado.close();
 
 /* ---------------- 6f. Aviso de reducción ---------------- */

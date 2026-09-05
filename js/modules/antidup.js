@@ -97,6 +97,8 @@ function wireDropzone() {
 function wirePaste() {
   document.addEventListener('paste', (e) => {
     if (!document.getElementById('panel-antidup')?.classList.contains('is-active')) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     const files = imagesFromPaste(e);
     if (files.length) { e.preventDefault(); addFiles(files); }
   });

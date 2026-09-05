@@ -146,6 +146,11 @@ function wireDropzone() {
 function wirePaste() {
   document.addEventListener('paste', (e) => {
     if (!isEditorActive()) return;
+    // Con un diálogo abierto (o el cursor en un campo) el pegado es del
+    // usuario: cargar otra imagen encima le tiraría el trabajo hecho.
+    if (document.querySelector('.modal-backdrop.is-open')) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     const files = imagesFromPaste(e);
     if (files.length) { e.preventDefault(); loadFile(files[0]); }
   });
