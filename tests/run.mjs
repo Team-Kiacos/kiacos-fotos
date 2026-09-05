@@ -327,30 +327,72 @@ r.ok(/·\s*\d+([.,]\d+)?\s*(B|KB|MB)/.test(avisoExport),
      `el aviso de exportación dice el peso (${avisoExport.slice(0, 60)})`);
 
 // Ráfaga de eventos del slider: el último valor tiene que acabar pintado, no
-// perderse porque llegara mientras se renderizaba el anterior.
-await page.evaluate(async () => {
-  const el = document.getElementById('edSliderB');
-  for (let v = 0; v <= 100; v += 10) {
-    el.value = v;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    await new Promise(r => setTimeout(r, 8));
-  }
-});
-await page.waitForTimeout(1200);
+// perderse porque llegara mientras se renderizaba el anterior. «Más claro que
+// con el slider a 0» no lo comprueba: cualquier valor intermedio lo cumple. Se
+// afirma el tono concreto que corresponde a 100, que es brightness(2) sobre el
+// original, y que la ráfaga acaba exactamente donde acaba ponerlo a 100 solo.
 const medioTono = () => page.evaluate(() => {
   const c = document.getElementById('edCanvas');
   const d = c.getContext('2d').getImageData(0, 0, 30, 30).data;
   let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i];
   return s / (d.length / 4);
 });
-const claro = await medioTono();
-await page.evaluate(() => {
+const mueveSlider = (v) => page.evaluate((valor) => {
   const el = document.getElementById('edSliderB');
-  el.value = 0; el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.value = valor;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}, v);
+// Con el slider a 0, el tono de partida y el que tendría que salir a 100.
+const partida = await page.evaluate(() => {
+  const c = document.getElementById('edCanvas');
+  const d = c.getContext('2d').getImageData(0, 0, 30, 30).data;
+  let s = 0, doble = 0;
+  for (let i = 0; i < d.length; i += 4) { s += d[i]; doble += Math.min(255, d[i] * 2); }
+  return { tono: s / (d.length / 4), predicho: doble / (d.length / 4) };
 });
+// El mecanismo que se quiere vigilar (state.pendingRender) solo entra cuando
+// una petición llega con un render a medias, y el render solo cede el hilo cada
+// cinco operaciones. Con la pila casi vacía cede una vez como mucho, y entonces
+// el segundo input acaba renderizando por su cuenta aunque pendingRender esté
+// roto: el render tiene que durar varios fotogramas. Doce giros son tres vueltas
+// enteras, así que la imagen se queda exactamente igual.
+for (let i = 0; i < 12; i++) await page.click('#edRotR');
+await page.waitForTimeout(1200);
+const enVuelo = await page.evaluate(async () => {
+  const el = document.getElementById('edSliderB');
+  const spinner = document.getElementById('edSpinner');
+  const set = (v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const esperaA = (cond, limite = 3000) => new Promise((res) => {
+    const t0 = performance.now();
+    const tic = () => cond() ? res(true) : (performance.now() - t0 > limite ? res(false) : requestAnimationFrame(tic));
+    tic();
+  });
+  await esperaA(() => !spinner.classList.contains('is-visible'));
+  set(20);
+  // El 100 tiene que llegar con el render del 20 todavía en marcha: es el único
+  // camino por el que pasa pendingRender.
+  const pillado = await esperaA(() => spinner.classList.contains('is-visible'));
+  set(100);
+  return pillado;
+});
+r.ok(enVuelo, 'la ráfaga alcanza a un render en marcha (si no, no prueba nada)');
+await page.waitForTimeout(1500);
+const claro = await medioTono();
+// El mismo 100, puesto de una sola vez: la ráfaga tiene que acabar aquí.
+await mueveSlider(0);
+await page.waitForTimeout(800);
+await mueveSlider(100);
+await page.waitForTimeout(1200);
+const deUnaVez = await medioTono();
+await mueveSlider(0);
 await page.waitForTimeout(1200);
 const normal = await medioTono();
-r.ok(claro > normal + 8, `el último valor del slider llega al lienzo (${normal.toFixed(0)} → ${claro.toFixed(0)})`);
+r.ok(Math.abs(claro - deUnaVez) < 2,
+     `el último valor de la ráfaga es el que se pinta (ráfaga ${claro.toFixed(1)} vs 100 directo ${deUnaVez.toFixed(1)})`);
+r.ok(Math.abs(deUnaVez - partida.predicho) < 3,
+     `y el 100 del slider pinta el brightness(2) que promete (${deUnaVez.toFixed(1)}, esperado ${partida.predicho.toFixed(1)})`);
+r.ok(Math.abs(normal - partida.tono) < 2,
+     `y volver a 0 devuelve el tono de partida (${normal.toFixed(1)} vs ${partida.tono.toFixed(1)})`);
 
 // Texto: se añade seleccionado, se deselecciona al pinchar fuera y Supr lo borra.
 await page.click('#edText');
