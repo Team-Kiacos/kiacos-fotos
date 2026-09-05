@@ -5,7 +5,8 @@
    Uso:  node tests/run.mjs        (necesita Playwright: npm i -D playwright)
 */
 import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable,
-         withFakeExif, tieneExif, compararPixeles, parseIco, bandasTransparentes } from './lib.mjs';
+         withFakeExif, tieneExif, compararPixeles, parseIco, bandasTransparentes,
+         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -204,14 +205,32 @@ await page.waitForTimeout(500);
 r.ok(await page.locator('#edCanvas').isVisible(), 'el lienzo aparece');
 r.ok(await page.locator('#edStage').evaluate(e => e.classList.contains('has-image')),
      'la zona de arrastre se encoge a una barra');
+// El lienzo es una vista previa a escala; lo que importa es la proporción en
+// pantalla y las dimensiones reales del fichero exportado.
+const apaisado = () => page.evaluate(() => edCanvas.width > edCanvas.height);
+r.ok(await apaisado(), 'la vista previa nace apaisada, como el original');
 await page.click('#edRotR');
 await page.waitForTimeout(400);
-const dims = await page.evaluate(() => [edCanvas.width, edCanvas.height]);
-r.ok(dims[0] === 600 && dims[1] === 800, `rotar intercambia los lados (${dims})`);
+r.ok(!(await apaisado()), 'rotar la pone vertical');
 await page.click('#edUndo');
 await page.waitForTimeout(400);
-const tras = await page.evaluate(() => [edCanvas.width, edCanvas.height]);
-r.ok(tras[0] === 800 && tras[1] === 600, `deshacer devuelve el original (${tras})`);
+r.ok(await apaisado(), 'deshacer la devuelve a apaisada');
+
+// La exportación va siempre a tamaño real, no al de la vista previa.
+const dimsDe = async (buf, tipo) => page.evaluate(async ([b, t]) => {
+  const bmp = await createImageBitmap(new Blob([new Uint8Array(b)], { type: t }));
+  return [bmp.width, bmp.height];
+}, [Array.from(buf), tipo]);
+const previaMasPequena = await page.evaluate(() => edCanvas.width < 800);
+await page.selectOption('#edExportFormat', 'png');
+const dlPng = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
+await page.click('#edBtnExport');
+const png = await dlPng;
+if (png) {
+  const dims = await dimsDe(await (await import('node:fs/promises')).readFile(await png.path()), 'image/png');
+  r.ok(dims[0] === 800 && dims[1] === 600,
+       `la exportación conserva el tamaño original ${dims}${previaMasPequena ? ' con la vista previa reducida' : ''}`);
+}
 
 // Exportar a JPG debe aplanar sobre blanco: la mitad inferior era transparente.
 const jpgP = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
@@ -309,6 +328,20 @@ for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
 await page.waitForTimeout(400);
 const x1 = await marcoIzq();
 r.ok(x0 > -1 && x1 - x0 >= 30, `Mayús+flecha mueve el texto a saltos de diez (${x0} → ${x1})`);
+
+// La vista previa va a escala reducida: el texto tiene que ocupar la misma
+// proporción ahí que en el fichero exportado a tamaño real.
+const anchoPrev = await anchoDeLoBlancoEnLienzo(page);
+await page.selectOption('#edExportFormat', 'png');
+const dlTexto = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
+await page.click('#edBtnExport');
+const conTexto = await dlTexto;
+if (conTexto) {
+  const bytes = await (await import('node:fs/promises')).readFile(await conTexto.path());
+  const anchoExp = await anchoDeLoBlanco(page, bytes, 'image/png');
+  r.ok(anchoPrev > 0 && Math.abs(anchoPrev - anchoExp) < 0.03,
+       `el texto ocupa lo mismo en pantalla y en el fichero (${(anchoPrev * 100).toFixed(1)} % vs ${(anchoExp * 100).toFixed(1)} %)`);
+}
 
 await page.click('#edReset');
 await page.waitForTimeout(400);

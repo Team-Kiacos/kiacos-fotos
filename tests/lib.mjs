@@ -255,3 +255,35 @@ export function bandasTransparentes(dib, lado) {
   while (arriba < lado - abajo && vacia(lado - 1 - arriba)) arriba++;
   return { arriba, abajo };  // «abajo» en el fichero = arriba en pantalla
 }
+
+/* Fracción del ancho que ocupa lo blanco (el texto sobreimpreso) dentro de una
+   imagen. Sirve para comparar la vista previa con el fichero exportado. */
+export const anchoDeLoBlanco = (page, bytes, tipo) => page.evaluate(async ([b, t]) => {
+  const bmp = await createImageBitmap(new Blob([new Uint8Array(b)], { type: t }));
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  const cx = c.getContext('2d');
+  cx.drawImage(bmp, 0, 0);
+  const d = cx.getImageData(0, 0, c.width, c.height).data;
+  let min = c.width, max = 0;
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const i = (y * c.width + x) * 4;
+      if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) { if (x < min) min = x; if (x > max) max = x; }
+    }
+  }
+  return max > min ? (max - min) / c.width : 0;
+}, [Array.from(bytes), tipo]);
+
+export const anchoDeLoBlancoEnLienzo = (page) => page.evaluate(() => {
+  const c = document.getElementById('edCanvas');
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let min = c.width, max = 0;
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const i = (y * c.width + x) * 4;
+      if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) { if (x < min) min = x; if (x > max) max = x; }
+    }
+  }
+  return max > min ? (max - min) / c.width : 0;
+});

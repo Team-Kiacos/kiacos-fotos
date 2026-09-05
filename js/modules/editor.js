@@ -27,6 +27,7 @@ const state = {
   isRendering: false,
   rafPending: false,
   pendingRender: false,   // llegó una petición mientras se renderizaba
+  previewScale: 1,        // escala del lienzo en pantalla respecto al original
   cropOverlay: { active: false, rect: null }, // rect in current canvas image coords {x,y,w,h}
   cropEl: null,
   draggingText: null, // { id, pointerId }
@@ -593,7 +594,7 @@ function wireExport() {
 
 async function exportImage() {
   if (!state.baseSource) return;
-  const result = await renderToCanvas();
+  const result = await renderToCanvas(1);   // la exportación, siempre a tamaño real
   // renderToCanvas devuelve null si ya hay un render en curso: avisar en vez de
   // no hacer nada, que parece que el botón está roto.
   if (!result) { toast(tx('warnProcessing', 'Espera a que termine.'), 'warn'); return; }
@@ -642,10 +643,12 @@ function scheduleRerender() {
 
 async function renderToDisplay() {
   if (!state.baseSource) return;
-  const canvas = await renderToCanvas();
+  const scale = previewScale();
+  const canvas = await renderToCanvas(scale);
   // Si había un render en curso, este se descarta; hay que dejar constancia o
   // el último movimiento del slider se quedaría sin pintar.
   if (!canvas) { state.pendingRender = true; return; }
+  state.previewScale = scale;
   const ctx = els.canvas.getContext('2d');
   els.canvas.width = canvas.width;
   els.canvas.height = canvas.height;
@@ -655,7 +658,21 @@ async function renderToDisplay() {
   if (state.cropOverlay.active) positionCropOverlay();
 }
 
-async function renderToCanvas() {
+/* Escala a la que basta renderizar para la pantalla. Una foto de móvil son
+   12 Mpx y la vista no pasa de unos 800 CSS px: replicar la cadena entera a
+   tamaño completo en cada tirón del slider cuesta casi un segundo por
+   fotograma. Se calcula sobre las dimensiones FINALES, así que un
+   redimensionado explícito sigue viéndose nítido. */
+function previewScale() {
+  const wrap = els.canvas.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const ladoMax = Math.max(Math.max(320, wrap ? wrap.clientWidth : 800),
+                           Math.max(320, window.innerHeight * 0.7)) * dpr;
+  const { w, h } = currentRenderDims();
+  return Math.min(ladoMax / Math.max(w, h), 1);
+}
+
+async function renderToCanvas(scale = 1) {
   if (!state.baseSource) return null;
   if (state.isRendering) return null;
   state.isRendering = true;
@@ -663,15 +680,20 @@ async function renderToCanvas() {
 
   try {
     // Start with base
+    const bw = Math.max(1, Math.round(state.baseWidth * scale));
+    const bh = Math.max(1, Math.round(state.baseHeight * scale));
     let cur = document.createElement('canvas');
-    cur.width = state.baseWidth;
-    cur.height = state.baseHeight;
-    cur.getContext('2d').drawImage(state.baseSource, 0, 0, state.baseWidth, state.baseHeight);
+    cur.width = bw;
+    cur.height = bh;
+    const cx = cur.getContext('2d');
+    cx.imageSmoothingEnabled = true;
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(state.baseSource, 0, 0, bw, bh);
 
     const active = state.ops.slice(0, state.cursor + 1);
     let i = 0;
     for (const op of active) {
-      cur = applyOp(cur, op);
+      cur = applyOp(cur, op, scale);
       i++;
       if (i % 5 === 0) await new Promise(r => requestAnimationFrame(r));
     }
@@ -682,12 +704,12 @@ async function renderToCanvas() {
       const ctx = cur.getContext('2d');
       for (const t of visibles) {
         ctx.save();
-        ctx.font = `${t.fontSize}px ${t.font}`;
+        ctx.font = `${t.fontSize * scale}px ${t.font}`;
         ctx.fillStyle = t.color;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = 'rgba(0,0,0,0.4)';
-        ctx.shadowBlur = 4;
+        ctx.shadowBlur = 4 * scale;
         ctx.fillText(t.text, t.x * cur.width, t.y * cur.height);
         ctx.restore();
       }
@@ -706,11 +728,14 @@ async function renderToCanvas() {
 
 /* Caja del texto en coordenadas del lienzo actual. */
 function textBox(ctx, ov, w, h) {
+  // El lienzo visible puede estar a escala reducida; el tamaño de fuente está
+  // en píxeles del original.
+  const size = ov.fontSize * state.previewScale;
   ctx.save();
-  ctx.font = `${ov.fontSize}px ${ov.font}`;
+  ctx.font = `${size}px ${ov.font}`;
   const tw = ctx.measureText(ov.text).width;
   ctx.restore();
-  return { x: ov.x * w - tw / 2, y: ov.y * h - ov.fontSize / 2, w: tw, h: ov.fontSize };
+  return { x: ov.x * w - tw / 2, y: ov.y * h - size / 2, w: tw, h: size };
 }
 
 /* Marco punteado del texto seleccionado. Va solo sobre el lienzo visible;
@@ -720,7 +745,7 @@ function drawTextSelection(ctx) {
   if (!ov) return;
   const w = els.canvas.width, h = els.canvas.height;
   const box = textBox(ctx, ov, w, h);
-  const pad = Math.max(4, ov.fontSize * 0.12);
+  const pad = Math.max(4, box.h * 0.12);
   const line = Math.max(1.5, w / 600);
   ctx.save();
   ctx.setLineDash([line * 4, line * 3]);
@@ -730,7 +755,7 @@ function drawTextSelection(ctx) {
   ctx.restore();
 }
 
-function applyOp(srcCanvas, op) {
+function applyOp(srcCanvas, op, scale = 1) {
   const w = srcCanvas.width;
   const h = srcCanvas.height;
 
@@ -764,13 +789,17 @@ function applyOp(srcCanvas, op) {
     return dst;
   }
   if (op.type === 'resize') {
+    // El único comando con píxeles absolutos: hay que escalarlo igual que el
+    // resto para que la vista previa siga siendo proporcional.
+    const rw = Math.max(1, Math.round(op.params.w * scale));
+    const rh = Math.max(1, Math.round(op.params.h * scale));
     const dst = document.createElement('canvas');
-    dst.width = op.params.w;
-    dst.height = op.params.h;
+    dst.width = rw;
+    dst.height = rh;
     const ctx = dst.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(srcCanvas, 0, 0, op.params.w, op.params.h);
+    ctx.drawImage(srcCanvas, 0, 0, rw, rh);
     return dst;
   }
   if (op.type === 'filter') {

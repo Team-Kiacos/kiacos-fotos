@@ -30,7 +30,7 @@ Piel propia del producto, **oscuro único** — un editor de fotos con fondo cla
 - El chip **← BY KIACOS** enlaza a `kiacos.com`. Es obligatorio en las tres pieles de producto: es lo que une los tres sitios.
 - La foto es lo único luminoso de la pantalla. Nada de marcos gruesos ni overlays de color sobre la imagen; el lienzo es `--fk-void` y la transparencia se dibuja con tablero de 8px `#1F1F1F`/`#262626`.
 
-Los logos raster de `public/` son de la piel anterior (violeta) y **no se referencian**: la cabecera es tipográfica (`fotos.kiacos.com` a 700/12px). Se conservan como fuente por si se rehacen en naranja.
+Los logos raster de la piel anterior (violeta) **no se referencian**: la cabecera es tipográfica (`fotos.kiacos.com` a 700/12px). Se conservan en `_source/`, que no se despliega, por si algún día se rehacen en naranja. En `public/` solo quedan los iconos PWA que sí usa el manifiesto.
 
 ## Desarrollo local
 
@@ -72,7 +72,7 @@ excluye). Detalle de lo que vigila cada uno en [`tests/README.md`](tests/README.
 │   ├── archivo-latin-ext.woff2
 │   └── OFL.txt                     # licencia SIL OFL 1.1 de Archivo
 ├── public/
-│   └── icon-{192,512}.png, icon-maskable-512.png
+│   └── icon-{192,512}.png, icon-maskable-512.png   # los que usa el manifiesto
 ├── css/
 │   ├── critical.css   # @font-face + tokens + cortina + shell + tabs + reserva de anuncios (bloqueante)
 │   ├── base.css       # tipografía + tarjeta + dropzone + comprobaciones + FAQ (precargado)
@@ -110,6 +110,8 @@ El selector de idioma de la cabecera conserva la pestaña actual vía hash: `/es
 ## Editor anti-OOM
 
 Deshacer/rehacer guarda **metadatos JSON de comando** (rotate/flip/crop/filter/color/resize/text). El canvas se re-renderiza desde el único `ImageBitmap` base más la cadena de operaciones activas. La RAM se queda en ~50-100 MB sea cual sea la profundidad de la pila. El replay cede a `requestAnimationFrame` cada 5 operaciones y muestra una barra de proceso (nunca un spinner girando) para no congelar el hilo principal.
+
+La vista previa se renderiza **a la escala en que se ve**, no a tamaño completo: una foto de móvil son 12 Mpx y el lienzo en pantalla no llega a 800 CSS px, así que replicar la cadena entera en cada tirón del slider costaba ~760 ms por fotograma (1,9 s con ocho operaciones). A escala de pantalla son 82 y 147 ms. La escala se calcula sobre las dimensiones **finales**, de modo que un redimensionado explícito se sigue viendo nítido, y la exportación replica siempre a `scale = 1`.
 
 Los textos son un caso aparte: el comando solo guarda su `id` y el objeto se pinta **al final**, encima de todo, para que rotar o recortar después no lo tuerza. Aun así entra en la pila, así que Ctrl+Z quita el último texto añadido igual que cualquier otra operación. Se selecciona con un clic (marco punteado, solo en pantalla) y se borra con Supr; borrarlo también retira su comando, para que rehacer no resucite un texto que ya no existe.
 
