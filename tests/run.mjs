@@ -297,6 +297,28 @@ r.ok(asasMovil.tapadas.length === 0,
      `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
 await movil.close();
 
+/* ---------------- 6c. Degradación cuando falta el JS ---------------- */
+r.section('Sin JavaScript y con el módulo caído');
+// La cortina anti-FOUC la levantaba solo main.js: sin JS la página entera se
+// quedaba invisible, y con un fallo de red en /js/main.js también.
+const sinJs = await browser.newContext({ javaScriptEnabled: false });
+const sp = await sinJs.newPage();
+await sp.goto(`${base}/es`, { waitUntil: 'load' });
+await sp.waitForTimeout(600);
+r.ok(await sp.locator('h1.page-hero__title').isVisible(), 'sin JavaScript el contenido se ve');
+r.ok((await sp.$$eval('#langMenu [data-lang]', as => as.map(a => a.getAttribute('href')))).length === 5,
+     'y el cambio de idioma sigue disponible');
+await sinJs.close();
+
+const roto = await browser.newContext();
+const rp = await roto.newPage();
+await rp.route('**/js/main.js', route => route.abort());
+await rp.goto(`${base}/es`, { waitUntil: 'load' });
+await rp.waitForTimeout(3200);
+r.ok(await rp.locator('h1.page-hero__title').isVisible(),
+     'con /js/main.js caído la cortina se levanta igual');
+await roto.close();
+
 /* ---------------- 7. Contraste ---------------- */
 r.section('Contraste (WCAG AA)');
 for (const tab of ['antidup', 'editor', 'converter']) {

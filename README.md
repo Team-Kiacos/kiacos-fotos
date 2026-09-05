@@ -91,6 +91,12 @@ excluye). Detalle de lo que vigila cada uno en [`tests/README.md`](tests/README.
 └── .github/workflows/deploy.yml
 ```
 
+## Cortina de carga
+
+`html.kf-loading body { visibility: hidden }` evita ver la página a medio vestir mientras se aplican `base.css` y `components.css`. La levanta `main.js` en cuanto esas hojas están listas — **no** en el evento `load`, que además esperaría a imágenes y anuncios.
+
+Como la levanta el JS, hay dos redes de seguridad, y las dos importan: un bloque `<noscript>` que la neutraliza entera (sin JavaScript la página se lee y hasta se cambia de idioma, porque el selector son enlaces reales) y un `setTimeout` de 2,5 s en línea en la cabecera por si `/js/main.js` no llega a ejecutarse. Sin ellas, un fallo de red en un fichero deja la pantalla en negro.
+
 ## i18n por subdirectorios físicos
 
 Cada idioma es un **HTML estático físico** (`/es/`, `/en/`…). Todo el SEO (títulos, descripciones, JSON-LD de FAQ, hreflang) está renderizado estáticamente — sin fetch de JS, sin hidratación. El crawler ve el HTML completo en el idioma del usuario.
