@@ -327,3 +327,11 @@ export const textoCortado = (page) => page.evaluate(() => {
   }
   return [...new Set(out)];
 });
+
+/* Simula pegar una imagen construyendo el ClipboardEvent dentro de la página:
+   Playwright no puede escribir imágenes en el portapapeles del sistema. */
+export const pegarImagen = (page, bytes, tipo = 'image/png') => page.evaluate(([b, t]) => {
+  const dt = new DataTransfer();
+  dt.items.add(new File([new Uint8Array(b)], 'image.png', { type: t }));
+  document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+}, [Array.from(bytes), tipo]);

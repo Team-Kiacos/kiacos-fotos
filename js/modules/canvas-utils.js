@@ -174,6 +174,26 @@ export function toast(msg, type = 'info', ttl = 4500) {
 }
 
 /**
+ * Imágenes dentro de un evento de pegado. Una captura de pantalla llega como
+ * fichero sin nombre útil, así que se le pone uno.
+ */
+export function imagesFromPaste(event) {
+  const items = Array.from(event.clipboardData?.items || []);
+  const out = [];
+  let i = 0;
+  for (const item of items) {
+    if (item.kind !== 'file' || !ACCEPTED_TYPES.has(item.type)) continue;
+    const file = item.getAsFile();
+    if (!file) continue;
+    const ext = item.type.split('/')[1].replace('jpeg', 'jpg');
+    out.push(file.name && file.name !== 'image.png'
+      ? file
+      : new File([file], `pegada_${Date.now()}${i++ ? '_' + i : ''}.${ext}`, { type: item.type }));
+  }
+  return out;
+}
+
+/**
  * Tamaño legible. Sin cadena que traducir: solo el separador decimal cambia,
  * y ese sale del idioma del documento.
  */

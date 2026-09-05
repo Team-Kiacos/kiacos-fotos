@@ -7,7 +7,7 @@ import {
   MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD, MAX_SIDE_SAFE,
   SUPPORTS_FILTER, loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
-  toast, tx, uid, rnd, randInt, signed, escHtml, swapExt, uniqueName, reserveName, formatBytes,
+  toast, tx, uid, rnd, randInt, signed, escHtml, swapExt, uniqueName, reserveName, formatBytes, imagesFromPaste,
 } from '/js/modules/canvas-utils.js';
 
 const state = {
@@ -58,6 +58,7 @@ export function initAntidup() {
   };
   if (!els.dropzone) return;
   wireDropzone();
+  wirePaste();
   wireOptions();
   wireButtons();
   updateCta();
@@ -88,6 +89,16 @@ function wireDropzone() {
   els.fileInput.addEventListener('change', () => {
     addFiles(Array.from(els.fileInput.files || []));
     els.fileInput.value = '';
+  });
+}
+
+/* Pegar una captura es el gesto natural en esta herramienta; hasta ahora había
+   que guardarla a disco primero. */
+function wirePaste() {
+  document.addEventListener('paste', (e) => {
+    if (!document.getElementById('panel-antidup')?.classList.contains('is-active')) return;
+    const files = imagesFromPaste(e);
+    if (files.length) { e.preventDefault(); addFiles(files); }
   });
 }
 

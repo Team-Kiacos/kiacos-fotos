@@ -2,6 +2,8 @@
 
 Suite de imagen que se ejecuta entera en el navegador. Tres herramientas en una:
 
+Las tres aceptan la imagen igual: arrastrándola, pulsando la zona de carga o **pegándola con Ctrl+V** —una captura de pantalla ya no hay que guardarla a disco primero.
+
 1. **Anti-duplicado** — borra EXIF y aplica variación de píxel imperceptible para que una foto reutilizada no active la detección de duplicados de Vinted, Wallapop o eBay.
 2. **Editor** — recortar (con recuadro arrastrable), rotar, espejar, redimensionar, sliders de brillo/contraste/saturación, presets de filtro, texto encima (se mueve, se escala y se borra), deshacer/rehacer (pila de comandos, anti-OOM). La vista previa se renderiza a la escala en que se ve; la exportación, siempre a tamaño real.
 3. **Conversor** — JPG ⇄ PNG ⇄ WebP + **ICO multi-resolución** (16/32/48/64/256 px en un fichero) para favicons e iconos de Windows.

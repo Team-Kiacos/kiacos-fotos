@@ -49,6 +49,8 @@ fabrica las imágenes de prueba en la propia página (no hay binarios en el repo
 - Recorte visual: las asas se arrastran con el panel abierto, las ocho se pueden
   pinchar, el recuadro sobrevive a un cambio de escala del lienzo y «Aplicar»
   recorta.
+- Pegar una imagen con Ctrl+V la carga en la herramienta activa y pegar texto no
+  hace nada.
 - Los cinco filtros en un navegador **sin `ctx.filter`** (Safari < 16.4) dan el
   mismo color que el camino nativo, y el anti-duplicado sigue funcionando ahí.
 - Degradación: sin JavaScript y con `/js/main.js` caído la página se lee igual;

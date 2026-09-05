@@ -6,7 +6,7 @@ import {
   MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD, MAX_SIDE_SAFE,
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
-  toast, tx, uid, escHtml, swapExt, reserveName, formatBytes,
+  toast, tx, uid, escHtml, swapExt, reserveName, formatBytes, imagesFromPaste,
 } from '/js/modules/canvas-utils.js';
 import { encodeIco } from '/js/modules/ico.js';
 
@@ -49,6 +49,7 @@ export function initConverter() {
   };
   if (!els.dropzone) return;
   wireDropzone();
+  wirePaste();
   wireFormatChange();
   wireIcoPresets();
   wireButtons();
@@ -80,6 +81,14 @@ function wireDropzone() {
   els.fileInput.addEventListener('change', () => {
     addFiles(Array.from(els.fileInput.files || []));
     els.fileInput.value = '';
+  });
+}
+
+function wirePaste() {
+  document.addEventListener('paste', (e) => {
+    if (!document.getElementById('panel-converter')?.classList.contains('is-active')) return;
+    const files = imagesFromPaste(e);
+    if (files.length) { e.preventDefault(); addFiles(files); }
   });
 }
 

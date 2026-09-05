@@ -8,7 +8,7 @@ import {
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob,
   SUPPORTS_FILTER,
-  toast, tx, swapExt, escHtml, formatBytes,
+  toast, tx, swapExt, escHtml, formatBytes, imagesFromPaste,
 } from '/js/modules/canvas-utils.js';
 
 const MAX_OPS = 30;
@@ -97,6 +97,7 @@ export function initEditor() {
   els.dropTitleIdle = els.dropTitle?.textContent || '';
   els.dropLabelIdle = els.dropzone.getAttribute('aria-label') || '';
   wireDropzone();
+  wirePaste();
   wireToolbar();
   wireSliders();
   wireChips();
@@ -139,6 +140,14 @@ function wireDropzone() {
   els.fileInput.addEventListener('change', () => {
     loadFile(els.fileInput.files?.[0]);
     els.fileInput.value = '';
+  });
+}
+
+function wirePaste() {
+  document.addEventListener('paste', (e) => {
+    if (!isEditorActive()) return;
+    const files = imagesFromPaste(e);
+    if (files.length) { e.preventDefault(); loadFile(files[0]); }
   });
 }
 

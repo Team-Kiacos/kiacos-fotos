@@ -6,7 +6,7 @@
 */
 import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable,
          withFakeExif, tieneExif, compararPixeles, parseIco, bandasTransparentes,
-         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo, sinCtxFilter, colorMedio, textoCortado } from './lib.mjs';
+         anchoDeLoBlanco, anchoDeLoBlancoEnLienzo, sinCtxFilter, colorMedio, textoCortado, pegarImagen } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -526,6 +526,35 @@ for (const tab of ['antidup', 'editor', 'converter']) {
   r.ok(cortado.length === 0, `a 360 px nada se corta en la pestaña ${tab}`);
 }
 await movil.close();
+
+/* ---------------- 6g. Pegar desde el portapapeles ---------------- */
+r.section('Pegar con Ctrl+V');
+const pegado = await browser.newContext();
+const pp = await pegado.newPage();
+await pp.goto(`${base}/es`, { waitUntil: 'load' });
+const captura = await makeImage(pp, { w: 400, h: 300, type: 'image/png' });
+await pegarImagen(pp, captura);
+await pp.waitForTimeout(500);
+r.ok(await pp.locator('#adImgGrid .tile').count() === 1, 'una captura pegada entra en el anti-duplicado');
+r.ok(/^pegada_\d+\.png$/.test((await pp.textContent('#adImgGrid .tile__name')).trim()),
+     `y con un nombre propio (${(await pp.textContent('#adImgGrid .tile__name')).trim()})`);
+await pp.click('[data-tab-target="editor"]');
+await pegarImagen(pp, captura);
+await pp.waitForTimeout(900);
+r.ok(await pp.locator('#edCanvas').isVisible() && (await pp.textContent('#edDims')).trim() === '400 × 300 px',
+     'y en el editor abre la imagen directamente');
+await pp.click('[data-tab-target="converter"]');
+await pegarImagen(pp, captura);
+await pp.waitForTimeout(500);
+const antesTexto = await pp.locator('#cvImgGrid .tile').count();
+await pp.evaluate(() => {
+  const dt = new DataTransfer(); dt.setData('text/plain', 'hola');
+  document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+});
+await pp.waitForTimeout(300);
+r.ok(antesTexto === 1 && await pp.locator('#cvImgGrid .tile').count() === 1,
+     'el conversor la acepta y pegar texto no hace nada');
+await pegado.close();
 
 /* ---------------- 6f. Aviso de reducción ---------------- */
 r.section('Imágenes por encima del tope de 24 Mpx');
