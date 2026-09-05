@@ -272,14 +272,38 @@ function syncChips() {
   });
 }
 
+/* Textos cuyo comando cae dentro del rango activo de la pila. Deshacer un
+   «añadir texto» lo saca de aquí sin tocar el objeto. */
+function activeTextOverlays() {
+  const ids = new Set(state.ops.slice(0, state.cursor + 1)
+    .filter(o => o.type === 'text').map(o => o.params.id));
+  return state.textOverlays.filter(t => ids.has(t.id));
+}
+
 function pushOp(op) {
   if (!state.baseSource) return;
+  const descartados = state.ops.slice(state.cursor + 1);
   state.ops = state.ops.slice(0, state.cursor + 1);
   state.ops.push(op);
-  if (state.ops.length > MAX_OPS) state.ops.shift();
+  if (state.ops.length > MAX_OPS) descartados.push(state.ops.shift());
   state.cursor = state.ops.length - 1;
+  forgetOrphanText(descartados);
   scheduleRerender();
   updateUi();
+}
+
+/* Un comando de texto que sale de la pila (por rehacer descartado o por el
+   tope de MAX_OPS) se lleva su objeto: si no, quedaría en memoria para siempre. */
+function forgetOrphanText(descartados) {
+  const ids = descartados.filter(o => o?.type === 'text').map(o => o.params.id);
+  if (ids.length === 0) return;
+  const vivos = new Set(state.ops.filter(o => o.type === 'text').map(o => o.params.id));
+  for (const id of ids) {
+    if (vivos.has(id)) continue;
+    const i = state.textOverlays.findIndex(t => t.id === id);
+    if (i !== -1) state.textOverlays.splice(i, 1);
+    if (state.selectedText === id) state.selectedText = null;
+  }
 }
 
 function undo() {
@@ -299,6 +323,9 @@ function redo() {
 }
 
 function syncStateFromOps() {
+  if (state.selectedText && !activeTextOverlays().some(t => t.id === state.selectedText)) {
+    state.selectedText = null;
+  }
   // Re-derive UI-displayable state (sliders, chips) from active ops.
   const active = state.ops.slice(0, state.cursor + 1);
   const lastColor = [...active].reverse().find(o => o.type === 'color');
@@ -348,9 +375,16 @@ function wireKeyboard() {
 /* Un texto añadido solo se podía quitar con «Reiniciar», que además borraba
    todas las demás operaciones. Ahora se selecciona con un clic y se borra. */
 function deleteSelectedText() {
-  const i = state.textOverlays.findIndex(t => t.id === state.selectedText);
+  const id = state.selectedText;
+  const i = state.textOverlays.findIndex(t => t.id === id);
   if (i === -1) return;
   state.textOverlays.splice(i, 1);
+  // También sale su comando: si no, rehacer resucitaría un texto inexistente.
+  const j = state.ops.findIndex(o => o.type === 'text' && o.params.id === id);
+  if (j !== -1) {
+    state.ops.splice(j, 1);
+    if (j <= state.cursor) state.cursor--;
+  }
   state.selectedText = null;
   scheduleRerender();
   updateUi();
@@ -363,7 +397,7 @@ function isEditorActive() {
 function updateUi() {
   els.btnUndo.disabled = state.cursor < 0;
   els.btnRedo.disabled = state.cursor >= state.ops.length - 1;
-  els.btnReset.disabled = state.cursor < 0 && state.textOverlays.length === 0;
+  els.btnReset.disabled = state.cursor < 0;
   const hasBase = !!state.baseSource;
   els.btnExport.disabled = !hasBase;
   [els.btnRotL, els.btnRotR, els.btnFlipH, els.btnFlipV, els.btnCrop, els.btnResize, els.btnText]
@@ -502,8 +536,10 @@ function wireModals() {
       font,
     });
     state.selectedText = id;
-    scheduleRerender();
-    updateUi();
+    // Añadir texto es una acción como rotar o recortar: tiene que entrar en la
+    // pila para que Ctrl+Z la deshaga. El texto en sí se sigue pintando al
+    // final, encima de todo, así que rotar después no lo tuerce.
+    pushOp({ type: 'text', params: { id } });
   });
   els.btnTextCancel.addEventListener('click', () => closeModal(els.textModal));
 
@@ -621,9 +657,10 @@ async function renderToCanvas() {
     }
 
     // Apply text overlays last
-    if (state.textOverlays.length > 0) {
+    const visibles = activeTextOverlays();
+    if (visibles.length > 0) {
       const ctx = cur.getContext('2d');
-      for (const t of state.textOverlays) {
+      for (const t of visibles) {
         ctx.save();
         ctx.font = `${t.fontSize}px ${t.font}`;
         ctx.fillStyle = t.color;
@@ -655,7 +692,7 @@ function textBox(ctx, ov, w, h) {
 /* Marco punteado del texto seleccionado. Va solo sobre el lienzo visible;
    renderToCanvas (que es lo que se exporta) no lo conoce. */
 function drawTextSelection(ctx) {
-  const ov = state.textOverlays.find(t => t.id === state.selectedText);
+  const ov = activeTextOverlays().find(t => t.id === state.selectedText);
   if (!ov) return;
   const w = els.canvas.width, h = els.canvas.height;
   const box = textBox(ctx, ov, w, h);
@@ -1031,15 +1068,16 @@ function wireCanvasPointerEvents() {
 }
 
 function hitTestText(e) {
-  if (state.textOverlays.length === 0) return null;
+  const visibles = activeTextOverlays();
+  if (visibles.length === 0) return null;
   const rect = els.canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return null;
   const nx = (e.clientX - rect.left) / rect.width;
   const ny = (e.clientY - rect.top) / rect.height;
   const ctx = els.canvas.getContext('2d');
   const w = Math.max(1, els.canvas.width), h = Math.max(1, els.canvas.height);
-  for (let i = state.textOverlays.length - 1; i >= 0; i--) {
-    const ov = state.textOverlays[i];
+  for (let i = visibles.length - 1; i >= 0; i--) {
+    const ov = visibles[i];
     const box = textBox(ctx, ov, w, h);
     const px = nx * w, py = ny * h;
     if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) return ov;

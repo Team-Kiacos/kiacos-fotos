@@ -103,7 +103,9 @@ El selector de idioma de la cabecera conserva la pestaña actual vía hash: `/es
 
 ## Editor anti-OOM
 
-Deshacer/rehacer guarda **metadatos JSON de comando** (rotate/flip/crop/filter/color/resize). El canvas se re-renderiza desde el único `ImageBitmap` base más la cadena de operaciones activas. La RAM se queda en ~50-100 MB sea cual sea la profundidad de la pila. El replay cede a `requestAnimationFrame` cada 5 operaciones y muestra una barra de proceso (nunca un spinner girando) para no congelar el hilo principal.
+Deshacer/rehacer guarda **metadatos JSON de comando** (rotate/flip/crop/filter/color/resize/text). El canvas se re-renderiza desde el único `ImageBitmap` base más la cadena de operaciones activas. La RAM se queda en ~50-100 MB sea cual sea la profundidad de la pila. El replay cede a `requestAnimationFrame` cada 5 operaciones y muestra una barra de proceso (nunca un spinner girando) para no congelar el hilo principal.
+
+Los textos son un caso aparte: el comando solo guarda su `id` y el objeto se pinta **al final**, encima de todo, para que rotar o recortar después no lo tuerza. Aun así entra en la pila, así que Ctrl+Z quita el último texto añadido igual que cualquier otra operación. Se selecciona con un clic (marco punteado, solo en pantalla) y se borra con Supr; borrarlo también retira su comando, para que rehacer no resucite un texto que ya no existe.
 
 ## Anuncios (AdSense + CMP de Google)
 

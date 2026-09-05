@@ -147,6 +147,22 @@ await page.keyboard.press('Delete');
 await page.waitForTimeout(350);
 r.ok(await brightPixels(page) === 0, 'Supr borra el texto seleccionado');
 
+// Añadir texto entra en la pila: Ctrl+Z lo quita y Ctrl+Y lo devuelve.
+await page.click('#edText');
+await page.fill('#edTextInput', 'ADIOS');
+await page.click('#edBtnTextApply');
+await page.waitForTimeout(400);
+r.ok(await brightPixels(page) > 0, 'segundo texto dibujado');
+await page.click('#edUndo');
+await page.waitForTimeout(400);
+r.ok(await brightPixels(page) === 0, 'deshacer retira el texto añadido');
+await page.click('#edRedo');
+await page.waitForTimeout(400);
+r.ok(await brightPixels(page) > 0, 'rehacer lo devuelve');
+await page.click('#edReset');
+await page.waitForTimeout(400);
+r.ok(await brightPixels(page) === 0, 'Reiniciar lo deja limpio');
+
 /* ---------------- 5. Recorte visual ---------------- */
 r.section('Recorte visual');
 await page.click('#edCrop');
