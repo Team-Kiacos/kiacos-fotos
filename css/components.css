@@ -356,6 +356,13 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   letter-spacing: .1em;
   text-transform: uppercase;
   margin-bottom: 6px;
+  /* La tarjeta recorta lo que se salga (overflow: hidden), así que la píldora
+     no puede pasarse de ancho: en alemán «HERUNTERGELADEN» sola mide más que
+     la columna en un móvil estrecho y se quedaba cortada por la mitad. Se
+     parte con guion donde el navegador sepa hacerlo y a la fuerza donde no. */
+  max-width: 100%;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .status--pending    { color: var(--fk-muted); }
 .status--processing { color: var(--fk-warn); }
@@ -385,6 +392,10 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   font: 600 11px/1 var(--fk-font);
   letter-spacing: .08em;
   text-transform: uppercase;
+  /* Mismo motivo que la píldora de estado: «HERUNTERLADEN» no cabe en una
+     columna de móvil estrecho y la tarjeta lo recortaba. */
+  overflow-wrap: break-word;
+  hyphens: auto;
   cursor: pointer;
   display: none;
   transition: background var(--fk-fast) var(--fk-ease),

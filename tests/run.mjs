@@ -665,6 +665,54 @@ await mp.setViewportSize({ width: 360, height: 800 });
 r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
      'y la página sigue sin desplazarse en horizontal');
 
+// Las tarjetas del anti-duplicado recortan lo que se salga (overflow: hidden).
+// A 360 px la columna deja 107 px de texto, y en alemán «HERUNTERGELADEN» sola
+// medía 119: la píldora salía cortada por la mitad, y con ella el peso del
+// fichero que se había añadido dentro. Se comprueba en los cinco idiomas y con
+// el estado más largo, que es el de después de descargar.
+const estrecho = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, acceptDownloads: true });
+const ep = await estrecho.newPage();
+for (const lang of LANGS) {
+  await ep.goto(`${base}/${lang}`, { waitUntil: 'load' });
+  await ep.evaluate(() => document.fonts.ready);
+  const foto = await makeImage(ep, { w: 800, h: 600, type: 'image/jpeg' });
+  await upload(ep, 'adFileInput', 'a.jpg', foto, 'image/jpeg');
+  await upload(ep, 'adFileInput', 'b.jpg', foto, 'image/jpeg');
+  await ep.waitForTimeout(250);
+  await ep.click('label[for="adDlIndividual"]');
+  await ep.click('#adBtnProcess');
+  await ep.waitForSelector('#adImgGrid .tile.is-done', { timeout: 20000 });
+  await ep.waitForTimeout(900);
+  const fuera = await ep.evaluate(() => {
+    const malos = [];
+    const tarjetas = [...document.querySelectorAll('#adImgGrid .tile')];
+    // No basta con mirar la caja de cada elemento: el botón de descarga ocupa
+    // el ancho del cuerpo y es su TEXTO el que se sale. Se mide el texto.
+    const rectoDe = (nodo) => { const rg = document.createRange(); rg.selectNodeContents(nodo); return rg.getBoundingClientRect(); };
+    for (const t of tarjetas) {
+      const caja = t.getBoundingClientRect();
+      const revisar = (c, etiqueta) => {
+        if (c.width === 0) return;
+        if (c.right > caja.right + 1 || c.left < caja.left - 1) malos.push(etiqueta);
+      };
+      for (const el of t.querySelectorAll('*')) {
+        const nombre = String(el.className).split(' ')[0] || el.tagName;
+        revisar(el.getBoundingClientRect(), `${nombre}: "${el.textContent.trim().slice(0, 22)}"`);
+        for (const n of el.childNodes) {
+          if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+          revisar(rectoDe(n), `${nombre} (texto): "${n.textContent.trim().slice(0, 22)}"`);
+        }
+      }
+    }
+    return { tarjetas: tarjetas.length, malos: [...new Set(malos)] };
+  });
+  r.ok(fuera.tarjetas === 2 && fuera.malos.length === 0,
+       `/${lang} · a 360 px nada se sale de la tarjeta` +
+       `${fuera.tarjetas !== 2 ? ` — ${fuera.tarjetas} tarjetas` : ''}` +
+       `${fuera.malos.length ? ' — ' + fuera.malos : ''}`);
+}
+await estrecho.close();
+
 // Barrido de recortes en las tres pestañas, en el idioma de etiquetas más
 // largas y en el ancho más apretado.
 for (const tab of ['antidup', 'editor', 'converter']) {
