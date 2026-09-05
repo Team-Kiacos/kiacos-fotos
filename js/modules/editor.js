@@ -26,6 +26,7 @@ const state = {
   color: { b: 0, c: 0, s: 0 },  // -100..+100
   isRendering: false,
   rafPending: false,
+  pendingRender: false,   // llegó una petición mientras se renderizaba
   cropOverlay: { active: false, rect: null }, // rect in current canvas image coords {x,y,w,h}
   cropEl: null,
   draggingText: null, // { id, pointerId }
@@ -642,7 +643,9 @@ function scheduleRerender() {
 async function renderToDisplay() {
   if (!state.baseSource) return;
   const canvas = await renderToCanvas();
-  if (!canvas) return;
+  // Si había un render en curso, este se descarta; hay que dejar constancia o
+  // el último movimiento del slider se quedaría sin pintar.
+  if (!canvas) { state.pendingRender = true; return; }
   const ctx = els.canvas.getContext('2d');
   els.canvas.width = canvas.width;
   els.canvas.height = canvas.height;
@@ -694,6 +697,10 @@ async function renderToCanvas() {
   } finally {
     state.isRendering = false;
     els.spinner.classList.remove('is-visible');
+    if (state.pendingRender) {
+      state.pendingRender = false;
+      scheduleRerender();
+    }
   }
 }
 

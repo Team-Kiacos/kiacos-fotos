@@ -231,6 +231,32 @@ if (jpg) {
   r.ok(px[0] > 240 && px[1] > 240 && px[2] > 240, `JPG con fondo blanco, no negro (${px.slice(0, 3)})`);
 }
 
+// Ráfaga de eventos del slider: el último valor tiene que acabar pintado, no
+// perderse porque llegara mientras se renderizaba el anterior.
+await page.evaluate(async () => {
+  const el = document.getElementById('edSliderB');
+  for (let v = 0; v <= 100; v += 10) {
+    el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 8));
+  }
+});
+await page.waitForTimeout(1200);
+const medioTono = () => page.evaluate(() => {
+  const c = document.getElementById('edCanvas');
+  const d = c.getContext('2d').getImageData(0, 0, 30, 30).data;
+  let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i];
+  return s / (d.length / 4);
+});
+const claro = await medioTono();
+await page.evaluate(() => {
+  const el = document.getElementById('edSliderB');
+  el.value = 0; el.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await page.waitForTimeout(1200);
+const normal = await medioTono();
+r.ok(claro > normal + 8, `el último valor del slider llega al lienzo (${normal.toFixed(0)} → ${claro.toFixed(0)})`);
+
 // Texto: se añade seleccionado, se deselecciona al pinchar fuera y Supr lo borra.
 await page.click('#edText');
 await page.fill('#edTextInput', 'HOLA');
