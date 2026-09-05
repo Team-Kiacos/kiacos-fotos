@@ -488,6 +488,28 @@ for (const f of FILTROS) {
        `«${f}» sin ctx.filter coincide con el nativo (desvío máximo ${desvio}/255)`);
 }
 
+// El anti-duplicado también depende de ctx.filter para el color y la
+// temperatura: sin él tiene que seguir cambiando el hash.
+const ctxSin = await browser.newContext({ acceptDownloads: true });
+const psin = await ctxSin.newPage();
+await sinCtxFilter(psin);
+await psin.goto(`${base}/es`, { waitUntil: 'load' });
+const entrada = withFakeExif(await makeImage(psin, { w: 500, h: 400, type: 'image/jpeg' }));
+await upload(psin, 'adFileInput', 'x.jpg', entrada, 'image/jpeg');
+await psin.click('label[for="adDlIndividual"]');
+const dsin = psin.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await psin.click('#adBtnProcess');
+const bsin = await dsin;
+if (bsin) {
+  const sal = await (await import('node:fs/promises')).readFile(await bsin.path());
+  const cmp = await compararPixeles(psin, entrada, sal);
+  r.ok(!tieneExif(sal) && cmp.fraccionDistinta > 0.5 && cmp.diferenciaMedia < 12,
+       `el anti-duplicado sigue funcionando sin ctx.filter (${Math.round(cmp.fraccionDistinta * 100)} % de píxeles, ${cmp.diferenciaMedia.toFixed(1)}/255)`);
+} else {
+  r.ok(false, 'el anti-duplicado no descargó nada sin ctx.filter');
+}
+await ctxSin.close();
+
 /* ---------------- 6d. Cuando algo falla ---------------- */
 r.section('Cuando algo falla');
 // Un fichero ilegible no puede tumbar el lote ni dejar el botón bloqueado.

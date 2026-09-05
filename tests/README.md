@@ -46,7 +46,13 @@ fabrica las imágenes de prueba en la propia página (no hay binarios en el repo
   dentro del ZIP.
 - Editor: rotar, deshacer, exportar a JPG con fondo blanco (no negro), y añadir,
   deseleccionar y borrar un texto.
-- Recorte visual: las asas se arrastran con el panel abierto y «Aplicar» recorta.
+- Recorte visual: las asas se arrastran con el panel abierto, las ocho se pueden
+  pinchar, el recuadro sobrevive a un cambio de escala del lienzo y «Aplicar»
+  recorta.
+- Los cinco filtros en un navegador **sin `ctx.filter`** (Safari < 16.4) dan el
+  mismo color que el camino nativo, y el anti-duplicado sigue funcionando ahí.
+- Degradación: sin JavaScript y con `/js/main.js` caído la página se lee igual;
+  una imagen ilegible se marca con error; sin JSZip se avisa.
 - Teclado: flechas entre pestañas, tabindex móvil, menú de idioma con Escape y
   diálogos que atrapan el foco y lo devuelven.
 
