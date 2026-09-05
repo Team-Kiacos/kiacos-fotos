@@ -575,6 +575,27 @@ await page.keyboard.press('Escape');
 r.ok(await page.getAttribute('#langTrigger', 'aria-expanded') === 'false' &&
      await page.evaluate(() => document.activeElement.id) === 'langTrigger',
      'Escape lo cierra y devuelve el foco');
+// Al quitar role="menu" del panel quedó huérfano el aria-haspopup del
+// disparador: seguía anunciando «tiene menú emergente» hacia un contenedor sin
+// semántica de menú, y el aria-label colgaba de un rol generic, que ARIA no
+// deja nombrar. Se mira el árbol que recibe un lector de pantalla, no el HTML.
+await page.click('#langTrigger');       // el árbol se mira con el panel abierto
+await page.waitForTimeout(250);
+const ejeAcc = await ctx.newCDPSession(page);
+await ejeAcc.send('Accessibility.enable');
+const { nodes: nodosAcc } = await ejeAcc.send('Accessibility.getFullAXTree');
+await ejeAcc.detach();
+const propsDe = (n) => Object.fromEntries((n.properties || []).map(p => [p.name, p.value?.value]));
+const disparador = nodosAcc.find(n => n.role?.value === 'button' && propsDe(n).controls === 'langMenu');
+const nombreMenu = disparador?.name?.value;
+const panelAcc = nodosAcc.find(n => n !== disparador && n.name?.value === nombreMenu && n.role?.value !== 'button');
+r.ok(!!disparador && propsDe(disparador).hasPopup === undefined,
+     `el disparador no anuncia un menú emergente que no existe (hasPopup=${disparador ? propsDe(disparador).hasPopup ?? 'ninguno' : 'no encontrado'})`);
+r.ok(panelAcc?.role?.value === 'navigation',
+     `y el panel lleva un rol que ARIA deja nombrar (${panelAcc?.role?.value ?? 'no encontrado'} · "${panelAcc?.name?.value ?? ''}")`);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(150);
+
 const enlacesIdioma = await page.$$eval('#langMenu [data-lang]', as => as.map(a => a.tagName));
 r.ok(enlacesIdioma.length === IDIOMAS_MENU && enlacesIdioma.every(t => t === 'A'),
      `los idiomas son enlaces reales (funcionan sin JS)${enlacesIdioma.length !== IDIOMAS_MENU ? ` — ${enlacesIdioma.length} encontrados` : ''}`);
