@@ -264,7 +264,11 @@ html.kf-loading::after {
 .tabs-nav::-webkit-scrollbar { display: none; }
 .tabs-nav__btn {
   flex: 1 1 auto;
-  min-width: 0;
+  /* Nunca por debajo del ancho de su texto: con min-width:0 las etiquetas
+     largas (el euskera «Bikoizte-kontrakoa») se cortaban a la mitad. Si los
+     tres no caben, la barra se desplaza en horizontal, que para eso tiene
+     overflow-x: auto. */
+  min-width: max-content;
   padding: 10px var(--fk-5);
   background: transparent;
   border: 0;
@@ -281,6 +285,9 @@ html.kf-loading::after {
 .tabs-nav__btn.is-active {
   background: var(--fk-accent);
   color: var(--fk-on-accent);
+}
+@media (max-width: 430px) {
+  .tabs-nav__btn { padding-left: var(--fk-3); padding-right: var(--fk-3); letter-spacing: .08em; }
 }
 
 /* Paneles — siempre montados */

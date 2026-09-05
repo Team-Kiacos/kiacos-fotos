@@ -43,6 +43,11 @@ for (const lang of LANGS) {
     document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id));
   r.ok(pestañas, `/${lang} · cada pestaña apunta a su panel`);
 
+  // Ninguna etiqueta de pestaña puede quedar cortada a la mitad.
+  const cortadas = await page.$$eval('.tabs-nav__btn', bs =>
+    bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()));
+  r.ok(cortadas.length === 0, `/${lang} · etiquetas de pestaña completas${cortadas.length ? ' — ' + cortadas : ''}`);
+
   // Singular y plural de verdad, no «1 imagen(es)».
   const uno = await makeImage(page, { type: 'image/jpeg' });
   await upload(page, 'adFileInput', 'a.jpg', uno, 'image/jpeg');
@@ -443,6 +448,9 @@ r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth
      'la página no se desplaza en horizontal');
 const desbordes = await mp.evaluate(() => [...new Set([...document.querySelectorAll('body *')]
   .filter(el => el.offsetParent)
+  // Lo que vive dentro de un contenedor que se desplaza a propósito (la barra
+  // de pestañas) puede sobresalir sin que sea un fallo.
+  .filter(el => !el.closest('.tabs-nav'))
   .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); })
   .map(el => el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]))]);
 r.ok(desbordes.length === 0, `nada se sale del ancho${desbordes.length ? ' — ' + desbordes : ''}`);
@@ -454,6 +462,16 @@ await mp.waitForTimeout(900);
 const asasMovil = await cropHandlesReachable(mp);
 r.ok(asasMovil.tapadas.length === 0,
      `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
+// En euskera las etiquetas son las más largas: a 360 px es donde se cortaban.
+await mp.setViewportSize({ width: 360, height: 800 });
+await mp.goto(`${base}/eu`, { waitUntil: 'load' });
+await mp.waitForTimeout(300);
+const cortadasEu = await mp.$$eval('.tabs-nav__btn', bs =>
+  bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()));
+r.ok(cortadasEu.length === 0,
+     `a 360 px las pestañas en euskera no se cortan${cortadasEu.length ? ' — ' + cortadasEu : ''}`);
+r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
+     'y la página sigue sin desplazarse en horizontal');
 await movil.close();
 
 /* ---------------- 6e. Filtros sin ctx.filter ---------------- */
