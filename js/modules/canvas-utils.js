@@ -20,6 +20,10 @@ export const SUPPORTS_FILTER = (() => {
 export const uid = () => Math.random().toString(36).slice(2, 11);
 export const rnd = (min, max) => Math.random() * (max - min) + min;
 export const randInt = (min, max) => Math.floor(rnd(min, max + 1));
+/* Magnitud aleatoria en [min, max] con signo al azar. A diferencia de
+   rnd(-max, max), nunca devuelve ~0: garantiza que el ajuste se note en el
+   hash aunque sea invisible al ojo. */
+export const signed = (min, max) => rnd(min, max) * (Math.random() < 0.5 ? -1 : 1);
 export const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 export function escHtml(s) {

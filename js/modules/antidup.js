@@ -7,13 +7,16 @@ import {
   MAX_BYTES, ACCEPTED_TYPES, STREAM_THRESHOLD,
   SUPPORTS_FILTER, loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
-  toast, tx, uid, rnd, randInt, escHtml, swapExt, uniqueName,
+  toast, tx, uid, rnd, randInt, signed, escHtml, swapExt, uniqueName,
 } from '/js/modules/canvas-utils.js';
 
 const state = {
   queue: [],
   isProcessing: false,
 };
+
+/* Rellena el hueco %n de una cadena traducida. */
+const fill = (tmpl, n) => String(tmpl).replace('%n', String(n));
 
 let els = null;
 
@@ -207,7 +210,7 @@ async function runPipeline(dlMode) {
   const usedNames = new Set();
   const streamMode = dlMode === 'individual' || state.queue.length > STREAM_THRESHOLD;
   if (dlMode === 'zip' && state.queue.length > STREAM_THRESHOLD) {
-    toast(tx('infoStreamMode', `Lote grande (>${STREAM_THRESHOLD}). Descargando una a una para evitar memoria.`), 'info');
+    toast(fill(tx('infoStreamMode', 'Lote grande (más de %n). Se descargan una a una.'), STREAM_THRESHOLD), 'info');
   }
 
   let okCount = 0;
@@ -252,7 +255,7 @@ async function runPipeline(dlMode) {
       toast(tx('infoIndividual', 'Click Download on each tile.'), 'info');
     }
   } else if (streamMode && okCount > 0) {
-    toast(`${okCount} ${tx('infoStreamDone', 'descargadas. Revisa tu carpeta de descargas.')}`, 'success');
+    toast(fill(tx('infoStreamDone', '%n descargadas. Revisa tu carpeta de descargas.'), okCount), 'success');
   }
 
   state.isProcessing = false;
@@ -292,26 +295,40 @@ async function processFile(file, opts, usedNames) {
   const dw = Math.max(1, Math.round(sw * scale));
   const dh = Math.max(1, Math.round(sh * scale));
 
+  // El formato de salida se decide antes de pintar: si va a ser JPEG hay que
+  // rellenar el fondo, porque JPEG no tiene canal alfa y lo transparente
+  // saldría negro. Sin «cambio de formato» se conserva el del original.
+  const inputMime = ACCEPTED_TYPES.has(file.type) ? file.type : 'image/jpeg';
+  let outMime, outExt;
+  if (opts.formatSwap) {
+    if (inputMime === 'image/jpeg') { outMime = 'image/png'; outExt = 'png'; }
+    else { outMime = 'image/jpeg'; outExt = 'jpg'; }
+  } else {
+    outMime = inputMime;
+    outExt = inputMime === 'image/png' ? 'png' : inputMime === 'image/webp' ? 'webp' : 'jpg';
+  }
+
   let canvas = document.createElement('canvas');
   canvas.width = dw; canvas.height = dh;
   let ctx = canvas.getContext('2d');
   if (!ctx) { src.dispose(); throw new Error('canvas-context-unavailable'); }
 
-  if (file.type === 'image/png' && opts.formatSwap) {
-    // Will encode as JPEG → must fill background to avoid black where alpha was.
+  if (outMime === 'image/jpeg') {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, dw, dh);
-  } else if (file.type === 'image/png' && !opts.formatSwap) {
-    // Stay PNG; keep transparency.
-  } else {
-    // Source is JPEG/WebP → no alpha to preserve.
   }
+
+  // La rotación mínima deja cuñas sin pintar en las esquinas: se sobreescala
+  // lo justo para que la imagen girada siga cubriendo el lienzo entero.
+  const angle = opts.rotateMin ? (signed(0.2, 0.5) * Math.PI) / 180 : 0;
+  const cover = angle === 0 ? 1 : coverScale(dw, dh, angle);
 
   ctx.save();
   ctx.translate(dw / 2, dh / 2);
-  if (opts.rotateMin) ctx.rotate((rnd(-0.5, 0.5) * Math.PI) / 180);
+  if (angle) ctx.rotate(angle);
   if (opts.mirror) ctx.scale(-1, 1);
-  ctx.drawImage(src.source, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
+  ctx.drawImage(src.source, sx, sy, sw, sh,
+                (-dw * cover) / 2, (-dh * cover) / 2, dw * cover, dh * cover);
   ctx.restore();
   src.dispose();
 
@@ -325,17 +342,18 @@ async function processFile(file, opts, usedNames) {
   // ----- Stage 2 + 6: Normalize (EXIF/ICC) + Encode -----
   // Note: canvas.toBlob always strips EXIF and ICC profile, so opts.exif / opts.icc
   // are effectively guaranteed by re-encode. We re-encode unconditionally.
-  const inputMime = file.type;
-  let outMime = 'image/jpeg';
-  let outExt = 'jpg';
-  if (opts.formatSwap) {
-    if (inputMime === 'image/jpeg') { outMime = 'image/png'; outExt = 'png'; }
-    else { outMime = 'image/jpeg'; outExt = 'jpg'; }
-  }
-  const quality = outMime === 'image/jpeg' ? 0.94 : undefined;
+  const quality = outMime === 'image/png' ? undefined : 0.94;
   const blob = await safeToBlob(canvas, outMime, quality);
   const outName = opts.rename ? uniqueName(usedNames, outExt) : swapExt(file.name, outExt);
   return { blob, outName };
+}
+
+/* Factor mínimo para que un rectángulo w×h girado `angle` radianes siga
+   cubriendo el rectángulo original sin dejar esquinas vacías. */
+function coverScale(w, h, angle) {
+  const cos = Math.abs(Math.cos(angle));
+  const sin = Math.abs(Math.sin(angle));
+  return Math.max((w * cos + h * sin) / w, (h * cos + w * sin) / h);
 }
 
 function applyJitter(srcCanvas) {
@@ -343,9 +361,9 @@ function applyJitter(srcCanvas) {
   const dst = document.createElement('canvas');
   dst.width = w; dst.height = h;
   const ctx = dst.getContext('2d');
-  const b = 1 + rnd(-0.015, 0.015);
-  const c = 1 + rnd(-0.015, 0.015);
-  const s = 1 + rnd(-0.015, 0.015);
+  const b = 1 + signed(0.005, 0.015);
+  const c = 1 + signed(0.005, 0.015);
+  const s = 1 + signed(0.005, 0.015);
   if (SUPPORTS_FILTER) {
     ctx.filter = `brightness(${b}) contrast(${c}) saturate(${s})`;
     ctx.drawImage(srcCanvas, 0, 0);
@@ -384,7 +402,7 @@ function applyTemperature(srcCanvas) {
   const dst = document.createElement('canvas');
   dst.width = w; dst.height = h;
   const ctx = dst.getContext('2d');
-  const deg = rnd(-6, 6);
+  const deg = signed(2, 6);
   if (SUPPORTS_FILTER) {
     ctx.filter = `hue-rotate(${deg}deg) saturate(1.02)`;
     ctx.drawImage(srcCanvas, 0, 0);

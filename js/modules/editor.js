@@ -135,10 +135,14 @@ async function loadFile(file) {
     deactivateCropOverlay();
     disposeBase();
     const src = await loadImageSource(file);
+    // Mismo tope que el resto de la suite: por encima de 24 MP el lienzo base
+    // se reduce a un lado seguro. Sin esto una foto de 50 MP reserva ~200 MB
+    // por cada canvas de la cadena de operaciones.
+    const safe = computeSafeScale(src.width, src.height);
     state.baseSource = src.source;
     state.baseDispose = src.dispose;
-    state.baseWidth = src.width;
-    state.baseHeight = src.height;
+    state.baseWidth = Math.max(1, Math.round(src.width * safe));
+    state.baseHeight = Math.max(1, Math.round(src.height * safe));
     state.baseFile = file;
     state.ops = [];
     state.cursor = -1;
@@ -457,7 +461,9 @@ function wireExport() {
 async function exportImage() {
   if (!state.baseSource) return;
   const result = await renderToCanvas();
-  if (!result) return;
+  // renderToCanvas devuelve null si ya hay un render en curso: avisar en vez de
+  // no hacer nada, que parece que el botón está roto.
+  if (!result) { toast(tx('warnProcessing', 'Espera a que termine.'), 'warn'); return; }
   const fmt = els.exportFormat.value;
   const q = Number(els.exportQuality.value) / 100;
   let mime, ext;
@@ -465,7 +471,10 @@ async function exportImage() {
   else if (fmt === 'png') { mime = 'image/png'; ext = 'png'; }
   else { mime = 'image/webp'; ext = 'webp'; }
   try {
-    const blob = await safeToBlob(result, mime, mime === 'image/png' ? undefined : q);
+    // JPEG no tiene canal alfa: lo transparente saldría negro si no se aplana
+    // antes sobre blanco.
+    const out = mime === 'image/jpeg' ? flattenOnWhite(result) : result;
+    const blob = await safeToBlob(out, mime, mime === 'image/png' ? undefined : q);
     const base = state.baseFile ? state.baseFile.name : 'kiacos-edit';
     downloadBlob(blob, swapExt(base, ext));
     toast(tx('infoExported', 'Exported.'), 'success');
@@ -473,6 +482,18 @@ async function exportImage() {
     console.error(err);
     toast(tx('errorExport', 'Export failed.'), 'error');
   }
+}
+
+/* Copia el lienzo sobre fondo blanco. Necesario antes de codificar a JPEG. */
+function flattenOnWhite(srcCanvas) {
+  const dst = document.createElement('canvas');
+  dst.width = srcCanvas.width;
+  dst.height = srcCanvas.height;
+  const ctx = dst.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, dst.width, dst.height);
+  ctx.drawImage(srcCanvas, 0, 0);
+  return dst;
 }
 
 /* ---------- Render pipeline (async, micro-spinner, rAF yield) ---------- */
@@ -509,7 +530,7 @@ async function renderToCanvas() {
     let cur = document.createElement('canvas');
     cur.width = state.baseWidth;
     cur.height = state.baseHeight;
-    cur.getContext('2d').drawImage(state.baseSource, 0, 0);
+    cur.getContext('2d').drawImage(state.baseSource, 0, 0, state.baseWidth, state.baseHeight);
 
     const active = state.ops.slice(0, state.cursor + 1);
     let i = 0;

@@ -70,7 +70,14 @@ export async function encodeIco(source, sizes) {
     const cx = c.getContext('2d');
     cx.imageSmoothingEnabled = true;
     cx.imageSmoothingQuality = 'high';
-    cx.drawImage(source, 0, 0, size, size);
+    // El lienzo del ICO es cuadrado, la foto casi nunca: se encaja dentro
+    // conservando la proporción y se centra. Estirarla la deformaría.
+    const sw = source.width || source.naturalWidth || size;
+    const sh = source.height || source.naturalHeight || size;
+    const fit = Math.min(size / sw, size / sh);
+    const dw = Math.max(1, Math.round(sw * fit));
+    const dh = Math.max(1, Math.round(sh * fit));
+    cx.drawImage(source, Math.round((size - dw) / 2), Math.round((size - dh) / 2), dw, dh);
     const payload = size >= 64 ? await buildPngPayload(c) : buildBmpDib(c);
     entries.push({ size, payload, isPng: size >= 64 });
   }

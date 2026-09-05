@@ -74,9 +74,9 @@
   "@type":"FAQPage",
   "mainEntity":[
     {"@type":"Question","name":"¿Mis fotos suben a algún servidor?","acceptedAnswer":{"@type":"Answer","text":"No. El procesamiento ocurre íntegramente en tu navegador mediante la API Canvas de HTML5. Kiacos.fotos no tiene backend que reciba imágenes ni telemetría: ningún byte abandona tu dispositivo, ni cuando editas, ni cuando conviertes formatos, ni cuando aplicas el anti-duplicado."}},
-    {"@type":"Question","name":"¿Por qué necesito modificar las fotos antes de revolver a subirlas a Vinted, Wallapop o eBay?","acceptedAnswer":{"@type":"Answer","text":"Esas plataformas calculan una huella digital (hash) de cada imagen y la comparan con las que ya tienen indexadas. Si vuelves a publicar la misma foto, la marcan como duplicada, ocultan tu anuncio o limitan la cuenta. Kiacos.fotos aplica un recorte del 0,5–1%, una rotación de ±0,5°, ajustes mínimos de brillo y elimina los metadatos EXIF: cambios invisibles al ojo, pero suficientes para alterar el hash."}},
+    {"@type":"Question","name":"¿Por qué necesito modificar las fotos antes de volver a subirlas a Vinted, Wallapop o eBay?","acceptedAnswer":{"@type":"Answer","text":"Esas plataformas calculan una huella digital (hash) de cada imagen y la comparan con las que ya tienen indexadas. Si vuelves a publicar la misma foto, la marcan como duplicada, ocultan tu anuncio o limitan la cuenta. Kiacos.fotos aplica un recorte del 1–3% por borde, una rotación de 0,2–0,5°, ajustes mínimos de brillo y elimina los metadatos EXIF: cambios invisibles al ojo, pero suficientes para alterar el hash."}},
     {"@type":"Question","name":"¿Para qué sirve el formato ICO y por qué incluye varias resoluciones?","acceptedAnswer":{"@type":"Answer","text":"Un archivo ICO es un contenedor que guarda varias resoluciones de una misma imagen dentro de un único fichero. Lo usa Windows para iconos de aplicaciones, y los navegadores para favicons. Si solo necesitas el icono de una pestaña, basta con 16·32·48 píxeles. Para un instalador de Windows o un acceso directo de escritorio se añaden 256 píxeles. Kiacos.fotos te permite elegir el preset según el destino."}},
-    {"@type":"Question","name":"¿Conserva la calidad original de mis fotos?","acceptedAnswer":{"@type":"Answer","text":"Sí. La recodificación a JPEG usa calidad 0,95, prácticamente indistinguible del original a vista. Para WebP puedes escoger la calidad entre 0,60 y 1,0. Si conviertes a PNG, el resultado es sin pérdida. Kiacos.fotos limita por seguridad las imágenes muy grandes (>24 megapíxeles) a una escala segura para evitar saturar la memoria del navegador en móviles."}}
+    {"@type":"Question","name":"¿Conserva la calidad original de mis fotos?","acceptedAnswer":{"@type":"Answer","text":"Sí. La recodificación a JPEG usa calidad 0,95, prácticamente indistinguible del original a vista. Para WebP puedes escoger la calidad entre 0,60 y 1,0. Si conviertes a PNG, el resultado es sin pérdida. Kiacos.fotos limita por seguridad las imágenes muy grandes (más de 24 megapíxeles) a una escala segura para evitar saturar la memoria del navegador en móviles."}}
   ]
 }
 </script>
@@ -102,6 +102,9 @@
   data-toast-status-processing="Procesando…"
   data-toast-status-done="Listo"
   data-toast-status-error="Error"
+  data-toast-status-downloaded="Descargado"
+  data-toast-info-stream-mode="Lote grande (más de %n). Se descargan una a una para no agotar la memoria."
+  data-toast-info-stream-done="%n descargadas. Revisa tu carpeta de descargas."
   data-toast-btn-download="Descargar"
   data-ad-grid-title="%n imagen(es) en cola"
   data-ad-btn-process="Procesar y descargar todo"
@@ -498,7 +501,7 @@
     </details>
     <details>
       <summary>¿Por qué necesito modificar las fotos antes de volver a subirlas a Vinted, Wallapop o eBay?</summary>
-      <p>Esas plataformas calculan una huella digital (hash) de cada imagen y la comparan con las que ya tienen indexadas. Si vuelves a publicar la misma foto, la marcan como duplicada, ocultan tu anuncio o limitan la cuenta. Kiacos.fotos aplica un recorte del 0,5–1%, una rotación de ±0,5°, ajustes mínimos de brillo y elimina los metadatos EXIF: cambios invisibles al ojo, pero suficientes para alterar el hash.</p>
+      <p>Esas plataformas calculan una huella digital (hash) de cada imagen y la comparan con las que ya tienen indexadas. Si vuelves a publicar la misma foto, la marcan como duplicada, ocultan tu anuncio o limitan la cuenta. Kiacos.fotos aplica un recorte del 1–3% por borde, una rotación de 0,2–0,5°, ajustes mínimos de brillo y elimina los metadatos EXIF: cambios invisibles al ojo, pero suficientes para alterar el hash.</p>
     </details>
     <details>
       <summary>¿Para qué sirve el formato ICO y por qué incluye varias resoluciones?</summary>

@@ -16,6 +16,9 @@ const state = {
 };
 let els = null;
 
+/* Rellena el hueco %n de una cadena traducida. */
+const fill = (tmpl, n) => String(tmpl).replace('%n', String(n));
+
 export function initConverter() {
   els = {
     dropzone: document.getElementById('cvDropzone'),
@@ -232,7 +235,7 @@ async function runPipeline() {
 
   const streamMode = state.queue.length > STREAM_THRESHOLD;
   if (streamMode) {
-    toast(tx('infoStreamMode', `Lote grande (>${STREAM_THRESHOLD}). Descargando una a una para evitar memoria.`), 'info');
+    toast(fill(tx('infoStreamMode', 'Lote grande (más de %n). Se descargan una a una.'), STREAM_THRESHOLD), 'info');
   }
 
   let okCount = 0;
@@ -270,7 +273,7 @@ async function runPipeline() {
   }
 
   if (streamMode && okCount > 0) {
-    toast(`${okCount} ${tx('infoStreamDone', 'descargadas. Revisa tu carpeta de descargas.')}`, 'success');
+    toast(fill(tx('infoStreamDone', '%n descargadas. Revisa tu carpeta de descargas.'), okCount), 'success');
   } else if (okCount > 1) {
     const ok = await tryZipDownload();
     if (!ok) toast(tx('warnZipUnavailable', 'ZIP unavailable.'), 'warn');
@@ -302,8 +305,9 @@ async function convertFile(file, fmt, quality, icoSizes) {
   const ctx = canvas.getContext('2d');
   if (!ctx) { src.dispose(); throw new Error('canvas-context-unavailable'); }
 
-  // For JPEG output, fill white to avoid transparent→black.
-  if (fmt === 'jpg' && file.type === 'image/png') {
+  // JPEG no tiene canal alfa: sin fondo, lo transparente sale negro. Afecta a
+  // PNG y también a WebP, que admite transparencia.
+  if (fmt === 'jpg') {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, dw, dh);
   }
