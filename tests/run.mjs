@@ -4,7 +4,7 @@
 
    Uso:  node tests/run.mjs        (necesita Playwright: npm i -D playwright)
 */
-import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures } from './lib.mjs';
+import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures, cropHandlesReachable } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
@@ -163,6 +163,9 @@ const despues = await marco.boundingBox();
 r.ok(despues.width < antes.width - 70 && despues.height < antes.height - 50,
      `el asa arrastra con el panel abierto (${Math.round(antes.width)} → ${Math.round(despues.width)} px)`);
 r.ok(Number(await page.inputValue('#edCropRight')) > 5, 'los campos siguen al recuadro');
+const asas = await cropHandlesReachable(page);
+r.ok(asas.total === 8 && asas.tapadas.length === 0,
+     `las 8 asas se pueden pinchar${asas.tapadas.length ? ' — tapadas: ' + asas.tapadas : ''}`);
 const anchoAntes = await page.evaluate(() => edCanvas.width);
 await page.click('#edBtnCropApply');
 await page.waitForTimeout(600);
@@ -201,6 +204,29 @@ await page.keyboard.press('Escape');
 r.ok(!(await page.locator('#edResizeModal').evaluate(e => e.classList.contains('is-open'))) &&
      await page.evaluate(() => document.activeElement.id) === 'edResize',
      'Escape cierra y devuelve el foco al botón');
+
+/* ---------------- 6b. Lo mismo en móvil ---------------- */
+r.section('Móvil (390×844)');
+const movil = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const mp = await movil.newPage();
+await mp.goto(`${base}/es`, { waitUntil: 'load' });
+await mp.waitForTimeout(300);
+r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
+     'la página no se desplaza en horizontal');
+const desbordes = await mp.evaluate(() => [...new Set([...document.querySelectorAll('body *')]
+  .filter(el => el.offsetParent)
+  .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); })
+  .map(el => el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]))]);
+r.ok(desbordes.length === 0, `nada se sale del ancho${desbordes.length ? ' — ' + desbordes : ''}`);
+await mp.click('[data-tab-target="editor"]');
+await upload(mp, 'edFileInput', 'f.png', foto, 'image/png');
+await mp.waitForTimeout(500);
+await mp.click('#edCrop');
+await mp.waitForTimeout(900);
+const asasMovil = await cropHandlesReachable(mp);
+r.ok(asasMovil.tapadas.length === 0,
+     `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
+await movil.close();
 
 /* ---------------- 7. Contraste ---------------- */
 r.section('Contraste (WCAG AA)');

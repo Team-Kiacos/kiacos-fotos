@@ -8,7 +8,7 @@
 import { initAds } from '/js/ads-loader.js';
 import { initAntidup, isAntidupProcessing } from '/js/modules/antidup.js';
 import { initConverter, isConverterProcessing } from '/js/modules/converter.js';
-import { initEditor } from '/js/modules/editor.js';
+import { initEditor, isEditorRendering } from '/js/modules/editor.js';
 
 const VALID_TABS = new Set(['antidup', 'editor', 'converter']);
 const DEFAULT_TAB = 'antidup';
@@ -104,7 +104,7 @@ function wireLangSwitcher() {
 
 function wireBeforeUnload() {
   window.addEventListener('beforeunload', (e) => {
-    if (isAntidupProcessing() || isConverterProcessing()) {
+    if (isAntidupProcessing() || isConverterProcessing() || isEditorRendering()) {
       e.preventDefault();
       e.returnValue = '';
     }

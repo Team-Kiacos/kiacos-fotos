@@ -148,3 +148,14 @@ export const contrastFailures = (page) => page.evaluate(() => {
   }
   return out;
 });
+
+/* ¿Se puede pinchar cada asa del recorte, o hay algo encima? Es justo lo que
+   fallaba: el velo del diálogo y el overflow del lienzo las tapaban. */
+export const cropHandlesReachable = (page) => page.evaluate(() => {
+  const asas = [...document.querySelectorAll('.crop-overlay__handle')];
+  const tapadas = asas.filter(el => {
+    const r = el.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== el;
+  }).map(el => el.dataset.h);
+  return { total: asas.length, tapadas };
+});

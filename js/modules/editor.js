@@ -402,10 +402,23 @@ function openCropModal() {
   if (!state.baseSource) return;
   activateCropOverlay();
   syncCropInputsFromRect();
-  // El recuadro se arrastra sobre el lienzo: si está fuera de pantalla, el
-  // panel de recorte no sirve de nada.
-  try { els.canvas.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {}
   openModal(els.cropModal, els.cropTop);
+  // El recuadro se arrastra sobre el lienzo: hay que dejarlo a la vista, y en
+  // pantallas estrechas el panel se le pone encima, así que se descuenta.
+  requestAnimationFrame(revealCanvasForCrop);
+}
+
+function revealCanvasForCrop() {
+  const canvas = els.canvas.getBoundingClientRect();
+  const panel = els.cropModal.querySelector('.modal')?.getBoundingClientRect();
+  const seSolapan = panel && panel.left < canvas.right && panel.right > canvas.left;
+  const libre = window.innerHeight - (seSolapan ? window.innerHeight - panel.top : 0);
+  const y = window.scrollY + canvas.top;
+  const destino = canvas.height <= libre
+    ? y - Math.max(12, (libre - canvas.height) / 2)   // cabe entero: céntralo en el hueco
+    : y - 12;                                          // no cabe: enseña al menos el borde de arriba
+  try { window.scrollTo({ top: Math.max(0, destino), behavior: 'smooth' }); }
+  catch { window.scrollTo(0, Math.max(0, destino)); }
 }
 
 function openResizeModal() {
