@@ -347,6 +347,18 @@ await page.click('#edReset');
 await page.waitForTimeout(400);
 r.ok(await brightPixels(page) === 0, 'Reiniciar lo deja limpio');
 
+// Al agrandar la ventana la vista previa debe rehacerse más grande, o se queda
+// borrosa; al encogerla, más pequeña.
+const anchoLienzo = () => page.evaluate(() => edCanvas.width);
+const a1280 = await anchoLienzo();
+await page.setViewportSize({ width: 700, height: 800 });
+await page.waitForTimeout(900);
+const a700 = await anchoLienzo();
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.waitForTimeout(900);
+r.ok(a700 < a1280 && Math.abs((await anchoLienzo()) - a1280) < 40,
+     `la vista previa se rehace al cambiar el tamaño de ventana (${a1280} → ${a700} → ${await anchoLienzo()})`);
+
 /* ---------------- 5. Recorte visual ---------------- */
 r.section('Recorte visual');
 await page.click('#edCrop');

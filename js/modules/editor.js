@@ -103,7 +103,15 @@ export function initEditor() {
   wireModals();
   wireKeyboard();
   wireCanvasPointerEvents();
-  window.addEventListener('resize', positionCropOverlay);
+  // Al cambiar el tamaño de la ventana cambia también la escala a la que
+  // conviene renderizar: si no se rehace, la vista previa se queda borrosa al
+  // agrandar (o desperdicia píxeles al encoger). Se espera a que pare.
+  let reajuste = null;
+  window.addEventListener('resize', () => {
+    positionCropOverlay();
+    clearTimeout(reajuste);
+    reajuste = setTimeout(() => { if (state.baseSource) scheduleRerender(); }, 220);
+  });
   updateUi();
 }
 
