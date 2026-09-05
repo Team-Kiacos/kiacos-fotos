@@ -4,10 +4,11 @@
 
    Uso:  node tests/run.mjs        (necesita Playwright: npm i -D playwright)
 */
-import { chromium, serve, reporter, makeImage, upload, brightPixels, accentPixels } from './lib.mjs';
+import { getChromium, serve, reporter, makeImage, upload, brightPixels, accentPixels, contrastFailures } from './lib.mjs';
 
 const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
 const r = reporter();
+const chromium = getChromium();
 const { base, close } = await serve();
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
@@ -200,6 +201,16 @@ await page.keyboard.press('Escape');
 r.ok(!(await page.locator('#edResizeModal').evaluate(e => e.classList.contains('is-open'))) &&
      await page.evaluate(() => document.activeElement.id) === 'edResize',
      'Escape cierra y devuelve el foco al botón');
+
+/* ---------------- 7. Contraste ---------------- */
+r.section('Contraste (WCAG AA)');
+for (const tab of ['antidup', 'editor', 'converter']) {
+  await page.click(`[data-tab-target="${tab}"]`);
+  await page.waitForTimeout(200);
+  const fallos = await contrastFailures(page);
+  fallos.forEach(f => console.log('     ' + f));
+  r.ok(fallos.length === 0, `pestaña ${tab} · todo el texto legible llega al mínimo`);
+}
 
 /* ---------------- Cierre ---------------- */
 r.section('Consola y red');

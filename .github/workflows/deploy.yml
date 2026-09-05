@@ -3,14 +3,30 @@ name: Deploy Kiacos.fotos
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # Comprobaciones estáticas: enlaces internos, JSON-LD, hreflang, sitemap y
+  # paridad entre los cinco idiomas. Sin dependencias, así que corre en
+  # segundos y bloquea el despliegue si algo se ha descolgado.
+  check:
+    name: Comprobaciones de contenido
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/content.mjs
+
   deploy:
     name: Deploy to Firebase Hosting
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

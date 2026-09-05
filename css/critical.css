@@ -46,7 +46,8 @@
   /* Texto */
   --fk-text:      #F3F2F2; /* texto principal */
   --fk-muted:     #9B9797; /* secundario, párrafos largos */
-  --fk-muted-2:   #7D7979; /* metadatos, deshabilitado (solo ≥18px o no esencial) */
+  --fk-muted-2:   #7D7979; /* deshabilitado y decorativo: NO para texto que haya
+                              que leer, no llega a 4,5:1 sobre --fk-surface */
 
   /* Acento — naranja de la casa */
   --fk-accent:      #FF7A45;

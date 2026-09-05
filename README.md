@@ -16,7 +16,7 @@ Piel propia del producto, **oscuro único** — un editor de fotos con fondo cla
 |---|---|
 | Fondos | `--fk-void #141414` (lienzo) → `--fk-bg #1A1A1A` (página) → `--fk-surface #242424` (tarjeta) → `--fk-surface-2 #2E2E2E` (campo) |
 | Líneas | `--fk-hairline #3A3735` a 1px · `--fk-hairline-2 #4A4644` en hover |
-| Texto | `--fk-text #F3F2F2` · `--fk-muted #9B9797` · `--fk-muted-2 #7D7979` (solo ≥18px o no esencial) |
+| Texto | `--fk-text #F3F2F2` · `--fk-muted #9B9797` (todo lo que haya que leer, incluido el texto pequeño) · `--fk-muted-2 #7D7979` **solo** para lo deshabilitado y lo decorativo: no llega a 4,5:1 sobre `--fk-surface` |
 | Acento | **`--fk-accent #FF7A45`**, naranja de la casa. Encima siempre va tinta `--fk-on-accent #1A1A1A`, nunca blanco |
 | Radios | chip 10 · control 14 · card 18 · panel 28 · cápsula 999 |
 | Tipografía | **Archivo** (variable 400–800, autoalojada en `fonts/`), una sola familia |

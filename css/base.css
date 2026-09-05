@@ -43,7 +43,7 @@ code {
 }
 
 /* Metadato */
-.meta { font: 600 11.5px/1.4 var(--fk-font); color: var(--fk-muted-2); }
+.meta { font: 600 11.5px/1.4 var(--fk-font); color: var(--fk-muted); }
 
 /* ---------- Tarjeta ---------- */
 .card {
@@ -83,7 +83,7 @@ code {
   background: var(--fk-void);
   border: 1px dashed var(--fk-hairline-2);
   border-radius: var(--fk-r-control);
-  color: var(--fk-muted-2);
+  color: var(--fk-muted);
   font: 600 12px/1.4 var(--fk-font);
   cursor: pointer;
   user-select: none;
@@ -104,7 +104,7 @@ code {
 }
 .dropzone__hint {
   font: 600 11.5px/1.4 var(--fk-font);
-  color: var(--fk-muted-2);
+  color: var(--fk-muted);
   margin: 0;
 }
 .dropzone__icon {
@@ -234,7 +234,7 @@ code {
   padding: var(--fk-6) 0 0;
   border-top: 1px solid var(--fk-hairline);
   text-align: center;
-  color: var(--fk-muted-2);
+  color: var(--fk-muted);
   font: 600 11.5px/1.4 var(--fk-font);
 }
 .app-footer a { color: var(--fk-muted); font-weight: 600; }
@@ -243,7 +243,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--fk-muted-2);
+  color: var(--fk-muted);
 }
 .app-footer__note svg { color: var(--fk-accent); flex: none; }
 

@@ -7,7 +7,17 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-export const { chromium } = require('playwright');
+
+/* Playwright se carga solo cuando hace falta: content.mjs no lo necesita y
+   así corre en CI sin instalar nada. */
+export function getChromium() {
+  try {
+    return require('playwright').chromium;
+  } catch {
+    console.error('Falta Playwright. Instálalo con:  npm i -D playwright && npx playwright install chromium');
+    process.exit(2);
+  }
+}
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -96,3 +106,45 @@ const countPixels = (page, kind) => page.evaluate((k) => {
 
 export const brightPixels = (page) => countPixels(page, 'bright');
 export const accentPixels = (page) => countPixels(page, 'accent');
+
+/* Contraste WCAG AA del texto visible. Devuelve solo lo que no llega al mínimo,
+   saltándose lo que la norma exime: controles deshabilitados y lo marcado como
+   decorativo (aria-hidden o los separadores del pie). */
+export const contrastFailures = (page) => page.evaluate(() => {
+  const chan = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lum = ([r, g, b]) => 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+  const parse = c => (c.match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+  const fondo = (el) => {
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+      const c = parse(getComputedStyle(n).backgroundColor);
+      if (c.length === 3 || (c[3] ?? 1) > 0.9) return c.slice(0, 3);
+    }
+    return [26, 26, 26];
+  };
+  const exento = (el) => el.closest('[aria-hidden="true"], .ads-slot, .sep') ||
+                         el.closest(':disabled, [disabled]');
+  const out = [];
+  const vistos = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    if (!el.offsetParent || exento(el)) continue;
+    const texto = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join('');
+    if (!texto) continue;
+    const cs = getComputedStyle(el);
+    const size = parseFloat(cs.fontSize);
+    const bg = fondo(el);
+    const fg0 = parse(cs.color);
+    const a = fg0[3] ?? 1;
+    const fg = [0, 1, 2].map(i => Math.round(fg0[i] * a + bg[i] * (1 - a)));
+    const [hi, lo] = [lum(fg), lum(bg)].sort((m, n) => n - m);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    const grande = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+    const minimo = grande ? 3 : 4.5;
+    const clave = el.tagName + (el.className || '') + size;
+    if (ratio < minimo && !vistos.has(clave)) {
+      vistos.add(clave);
+      out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${size}px ` +
+               `${ratio.toFixed(2)}:1 (mín. ${minimo}) — "${texto.slice(0, 40)}"`);
+    }
+  }
+  return out;
+});
