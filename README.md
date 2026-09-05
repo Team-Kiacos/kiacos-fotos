@@ -45,6 +45,18 @@ Luego `http://localhost:3000/es/` (o tu puerto).
 
 Sin paso de build. Sin `package.json`. Sin transpilación.
 
+## Pruebas
+
+```bash
+node tests/content.mjs   # estático: enlaces, JSON-LD, hreflang, sitemap, paridad i18n
+node tests/run.mjs       # navegador: las tres herramientas y el teclado
+```
+
+`content.mjs` no necesita nada; `run.mjs` necesita Playwright (`npm i -D playwright`)
+y levanta su propio servidor imitando el `cleanUrls` + `trailingSlash: false` de
+Firebase. Ni las pruebas ni `node_modules/` se despliegan (`firebase.json` los
+excluye). Detalle de lo que vigila cada uno en [`tests/README.md`](tests/README.md).
+
 ## Estructura
 
 ```
@@ -74,6 +86,7 @@ Sin paso de build. Sin `package.json`. Sin transpilación.
 │       ├── editor.js        # editor con pila de comandos (replay asíncrono, anti-OOM)
 │       ├── converter.js     # conversor multi-formato con ZIP por lotes
 │       └── ico.js           # codificador ICO (BMP <64px, PNG ≥64px, bytesInRes correcto)
+├── tests/             # comprobaciones estáticas y de navegador (no se despliegan)
 ├── firebase.json, .firebaserc
 └── .github/workflows/deploy.yml
 ```

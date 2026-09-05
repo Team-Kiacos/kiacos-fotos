@@ -1,0 +1,212 @@
+/* Recorrido completo del sitio con un navegador real. Levanta su propio
+   servidor estático (imitando cleanUrls + trailingSlash:false de Firebase),
+   ejercita las tres herramientas y comprueba el teclado.
+
+   Uso:  node tests/run.mjs        (necesita Playwright: npm i -D playwright)
+*/
+import { chromium, serve, reporter, makeImage, upload, brightPixels, accentPixels } from './lib.mjs';
+
+const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
+const r = reporter();
+const { base, close } = await serve();
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+const page = await ctx.newPage();
+
+const problemas = [];
+page.on('pageerror', e => problemas.push('error de página: ' + e.message));
+page.on('console', m => { if (m.type() === 'error') problemas.push('consola: ' + m.text()); });
+page.on('response', res => { if (res.status() >= 400) problemas.push(`HTTP ${res.status()} ${res.url()}`); });
+const terceros = new Set();
+page.on('request', req => { if (!req.url().startsWith(base)) terceros.add(new URL(req.url()).host); });
+
+/* ---------------- 1. Los cinco idiomas arrancan ---------------- */
+r.section('Arranque en los cinco idiomas');
+for (const lang of LANGS) {
+  await page.goto(`${base}/${lang}`, { waitUntil: 'load' });
+  await page.waitForTimeout(250);
+  r.ok(!(await page.evaluate(() => document.documentElement.classList.contains('kf-loading'))),
+       `/${lang} · la cortina de carga se levanta`);
+  const faltan = await page.evaluate(() => ['statusDownloaded', 'infoStreamMode', 'infoStreamDone',
+    'statusPending', 'btnDownload', 'warnProcessing']
+    .filter(k => document.body.dataset[`toast${k[0].toUpperCase()}${k.slice(1)}`] === undefined));
+  r.ok(faltan.length === 0, `/${lang} · cadenas de interfaz completas${faltan.length ? ' ' + faltan : ''}`);
+  const pestañas = await page.$$eval('.tabs-nav__btn', bs => bs.every(b =>
+    document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id));
+  r.ok(pestañas, `/${lang} · cada pestaña apunta a su panel`);
+}
+r.ok(terceros.size === 0, `sin peticiones a terceros${terceros.size ? ' — ' + [...terceros] : ''}`);
+
+/* ---------------- 2. Anti-duplicado ---------------- */
+r.section('Anti-duplicado');
+await page.goto(`${base}/es`, { waitUntil: 'load' });
+const conAlfa = await makeImage(page, { alpha: true });
+await upload(page, 'adFileInput', 'transparente.png', conAlfa, 'image/png');
+await page.waitForTimeout(200);
+r.ok(await page.locator('#adImgGrid .tile').count() === 1, 'la imagen entra en la cola');
+await page.click('label[for="adDlIndividual"]');
+const descarga = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await page.click('#adBtnProcess');
+await page.waitForSelector('#adImgGrid .tile.is-done', { timeout: 20000 });
+const dl = await descarga;
+r.ok(!!dl && dl.suggestedFilename().endsWith('.png'),
+     `sin «cambio de formato» un PNG sigue siendo PNG (${dl && dl.suggestedFilename()})`);
+
+/* ---------------- 3. Conversor ---------------- */
+r.section('Conversor');
+await page.click('[data-tab-target="converter"]');
+const cuadrada = await makeImage(page, { w: 400, h: 100 });
+await upload(page, 'cvFileInput', 'ancha.png', cuadrada, 'image/png');
+await page.selectOption('#cvFormat', 'ico');
+await page.waitForTimeout(150);
+const dlIcoP = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await page.click('#cvBtnProcess');
+const dlIco = await dlIcoP;
+r.ok(!!dlIco && dlIco.suggestedFilename().endsWith('.ico'), `salida ICO (${dlIco && dlIco.suggestedFilename()})`);
+
+// Dos ficheros distintos que darían el mismo nombre no deben pisarse.
+await page.click('#cvBtnClear');
+const jpgA = await makeImage(page, { type: 'image/jpeg' });
+const pngA = await makeImage(page, { type: 'image/png' });
+await page.setInputFiles('#cvFileInput', [
+  { name: 'foto.jpg', mimeType: 'image/jpeg', buffer: jpgA },
+  { name: 'foto.png', mimeType: 'image/png', buffer: pngA },
+]);
+await page.selectOption('#cvFormat', 'jpg');
+const zipP = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await page.click('#cvBtnProcess');
+const zip = await zipP;
+r.ok(!!zip, 'el lote se descarga como ZIP');
+if (zip) {
+  const buf = await (await import('node:fs/promises')).readFile(await zip.path());
+  const nombres = [];
+  for (let i = 0; i < buf.length - 4; i++) {
+    if (buf.readUInt32LE(i) === 0x04034b50) {
+      const n = buf.readUInt16LE(i + 26);
+      nombres.push(buf.toString('utf8', i + 30, i + 30 + n));
+    }
+  }
+  r.ok(nombres.length === 2 && new Set(nombres).size === 2,
+       `los nombres no colisionan dentro del ZIP (${nombres})`);
+}
+
+/* ---------------- 4. Editor ---------------- */
+r.section('Editor');
+await page.click('[data-tab-target="editor"]');
+const foto = await makeImage(page, { w: 800, h: 600, alpha: true });
+await upload(page, 'edFileInput', 'foto.png', foto, 'image/png');
+await page.waitForTimeout(500);
+r.ok(await page.locator('#edCanvas').isVisible(), 'el lienzo aparece');
+r.ok(await page.locator('#edStage').evaluate(e => e.classList.contains('has-image')),
+     'la zona de arrastre se encoge a una barra');
+await page.click('#edRotR');
+await page.waitForTimeout(400);
+const dims = await page.evaluate(() => [edCanvas.width, edCanvas.height]);
+r.ok(dims[0] === 600 && dims[1] === 800, `rotar intercambia los lados (${dims})`);
+await page.click('#edUndo');
+await page.waitForTimeout(400);
+const tras = await page.evaluate(() => [edCanvas.width, edCanvas.height]);
+r.ok(tras[0] === 800 && tras[1] === 600, `deshacer devuelve el original (${tras})`);
+
+// Exportar a JPG debe aplanar sobre blanco: la mitad inferior era transparente.
+const jpgP = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+await page.selectOption('#edExportFormat', 'jpg');
+await page.click('#edBtnExport');
+const jpg = await jpgP;
+r.ok(!!jpg, 'la exportación se descarga');
+if (jpg) {
+  const bytes = Array.from(await (await import('node:fs/promises')).readFile(await jpg.path()));
+  const px = await page.evaluate(async (b) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(b)], { type: 'image/jpeg' }));
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    return Array.from(c.getContext('2d').getImageData(4, bmp.height - 4, 1, 1).data);
+  }, bytes);
+  r.ok(px[0] > 240 && px[1] > 240 && px[2] > 240, `JPG con fondo blanco, no negro (${px.slice(0, 3)})`);
+}
+
+// Texto: se añade seleccionado, se deselecciona al pinchar fuera y Supr lo borra.
+await page.click('#edText');
+await page.fill('#edTextInput', 'HOLA');
+await page.click('#edBtnTextApply');
+await page.waitForTimeout(400);
+r.ok(await brightPixels(page) > 0, 'el texto se dibuja');
+const marcoAntes = await accentPixels(page);
+r.ok(marcoAntes > 0, `el texto nuevo queda seleccionado (${marcoAntes} px de marco)`);
+await page.click('#edCanvas', { position: { x: 4, y: 4 } });
+await page.waitForTimeout(250);
+r.ok(await accentPixels(page) === 0 && await brightPixels(page) > 0,
+     'pinchar fuera deselecciona pero no borra');
+await page.locator('#edCanvas').scrollIntoViewIfNeeded();
+const caja = await page.locator('#edCanvas').boundingBox();
+await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+await page.waitForTimeout(250);
+await page.keyboard.press('Delete');
+await page.waitForTimeout(350);
+r.ok(await brightPixels(page) === 0, 'Supr borra el texto seleccionado');
+
+/* ---------------- 5. Recorte visual ---------------- */
+r.section('Recorte visual');
+await page.click('#edCrop');
+await page.waitForTimeout(700);
+const marco = page.locator('#edStage .crop-overlay__rect');
+const antes = await marco.boundingBox();
+const asa = await page.locator('#edStage .crop-overlay__handle[data-h="se"]').boundingBox();
+await page.mouse.move(asa.x + asa.width / 2, asa.y + asa.height / 2);
+await page.mouse.down();
+await page.mouse.move(asa.x - 130, asa.y - 100, { steps: 12 });
+await page.mouse.up();
+await page.waitForTimeout(250);
+const despues = await marco.boundingBox();
+r.ok(despues.width < antes.width - 70 && despues.height < antes.height - 50,
+     `el asa arrastra con el panel abierto (${Math.round(antes.width)} → ${Math.round(despues.width)} px)`);
+r.ok(Number(await page.inputValue('#edCropRight')) > 5, 'los campos siguen al recuadro');
+const anchoAntes = await page.evaluate(() => edCanvas.width);
+await page.click('#edBtnCropApply');
+await page.waitForTimeout(600);
+r.ok(await page.evaluate(() => edCanvas.width) < anchoAntes, 'Aplicar recorta de verdad');
+
+/* ---------------- 6. Teclado ---------------- */
+r.section('Teclado');
+await page.goto(`${base}/es`, { waitUntil: 'load' });
+await page.focus('#tab-antidup');
+await page.keyboard.press('ArrowRight');
+r.ok(await page.evaluate(() => document.activeElement.id) === 'tab-editor', 'las flechas mueven entre pestañas');
+await page.keyboard.press('End');
+r.ok(await page.evaluate(() => document.activeElement.id) === 'tab-converter', 'Fin va a la última pestaña');
+const roving = await page.$$eval('.tabs-nav__btn', bs => bs.map(b => b.tabIndex));
+r.ok(roving.filter(v => v === 0).length === 1, `tabindex móvil ${JSON.stringify(roving)}`);
+
+r.ok(await page.getAttribute('#langTrigger', 'aria-expanded') === 'false', 'el menú de idioma empieza cerrado');
+await page.click('#langTrigger');
+r.ok(await page.getAttribute('#langTrigger', 'aria-expanded') === 'true', 'aria-expanded al abrirlo');
+await page.keyboard.press('Escape');
+r.ok(await page.getAttribute('#langTrigger', 'aria-expanded') === 'false' &&
+     await page.evaluate(() => document.activeElement.id) === 'langTrigger',
+     'Escape lo cierra y devuelve el foco');
+r.ok((await page.$$eval('#langMenu [data-lang]', as => as.map(a => a.tagName))).every(t => t === 'A'),
+     'los idiomas son enlaces reales (funcionan sin JS)');
+
+await page.click('[data-tab-target="editor"]');
+await upload(page, 'edFileInput', 'f.png', foto, 'image/png');
+await page.waitForTimeout(400);
+await page.focus('#edResize');
+await page.click('#edResize');
+r.ok(await page.evaluate(() => document.activeElement.id) === 'edResizeW', 'el foco entra en el diálogo');
+for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+r.ok(await page.evaluate(() => edResizeModal.contains(document.activeElement)), 'el tabulador queda atrapado');
+await page.keyboard.press('Escape');
+r.ok(!(await page.locator('#edResizeModal').evaluate(e => e.classList.contains('is-open'))) &&
+     await page.evaluate(() => document.activeElement.id) === 'edResize',
+     'Escape cierra y devuelve el foco al botón');
+
+/* ---------------- Cierre ---------------- */
+r.section('Consola y red');
+problemas.forEach(p => console.log('  · ' + p));
+r.ok(problemas.length === 0, 'sin errores ni recursos que falten');
+
+await browser.close();
+await close();
+console.log(r.fails ? `\n\x1b[31m${r.fails} comprobaciones fallidas\x1b[0m` : '\n\x1b[32mTodo correcto\x1b[0m');
+process.exit(r.fails ? 1 : 0);

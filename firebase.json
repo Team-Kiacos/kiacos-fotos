@@ -12,7 +12,9 @@
         ".github/**",
         "**/*.tmp*",
         "**/*.bak",
-        "_source/**"
+        "_source/**",
+        "tests/**",
+        "node_modules/**"
       ],
       "cleanUrls": true,
       "trailingSlash": false,

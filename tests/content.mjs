@@ -1,0 +1,140 @@
+/* Comprobaciones estáticas, sin navegador. El sitio mantiene cinco idiomas a
+   mano; esto vigila que no se descuelguen entre sí ni queden enlaces rotos.
+
+   Uso:  node tests/content.mjs
+*/
+import { readFile, access } from 'node:fs/promises';
+import { join } from 'node:path';
+import { ROOT, reporter } from './lib.mjs';
+
+const LANGS = ['es', 'en', 'fr', 'de', 'eu'];
+const PAGES = [
+  ...LANGS.map(l => `${l}/index.html`),
+  ...['es/terminos', 'en/terms', 'fr/conditions', 'de/agb', 'eu/baldintzak',
+      'es/privacidad', 'en/privacy', 'fr/confidentialite', 'de/datenschutz',
+      'eu/pribatutasuna'].map(p => `${p}/index.html`),
+  'index.html', '404.html',
+];
+const BASE = 'https://fotos.kiacos.com';
+const r = reporter();
+const read = (p) => readFile(join(ROOT, p), 'utf8');
+const exists = async (p) => { try { await access(join(ROOT, p)); return true; } catch { return false; } };
+
+/* Igual que sirve Firebase: cleanUrls y sin barra final. */
+async function resolves(url) {
+  const rel = url.replace(/^\//, '');
+  if (rel === '') return exists('index.html');
+  return (await exists(rel)) || (await exists(`${rel}/index.html`)) || (await exists(`${rel}.html`));
+}
+
+const html = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await read(p)])));
+
+/* ---------------- 1. Enlaces y recursos internos ---------------- */
+r.section('Enlaces y recursos internos');
+const rotos = [];
+for (const [page, t] of Object.entries(html)) {
+  for (const m of t.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)) {
+    if (!(await resolves(m[1]))) rotos.push(`${page} → ${m[1]}`);
+  }
+}
+r.ok(rotos.length === 0, `todos los enlaces internos existen${rotos.length ? '\n     ' + rotos.join('\n     ') : ''}`);
+
+const conBarra = Object.entries(html)
+  .flatMap(([page, t]) => [...t.matchAll(/href="(\/[a-z]{2}(?:\/[a-z]+)?\/)"/g)].map(m => `${page} → ${m[1]}`));
+r.ok(conBarra.length === 0,
+     `sin barra final (Firebase la redirige con un 301)${conBarra.length ? '\n     ' + conBarra.join('\n     ') : ''}`);
+
+const terceros = Object.entries(html)
+  .filter(([, t]) => /(?:href|src)="https:\/\/fonts\.(?:googleapis|gstatic)\.com|url\(https:\/\/fonts\./.test(t))
+  .map(([p]) => p);
+r.ok(terceros.length === 0, `nadie carga tipografías de terceros${terceros.length ? ' — ' + terceros : ''}`);
+
+/* ---------------- 2. JSON-LD ---------------- */
+r.section('Datos estructurados');
+const unescape = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
+
+for (const lang of LANGS) {
+  const t = html[`${lang}/index.html`];
+  const bloques = [...t.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  let faq = null, valido = true;
+  for (const b of bloques) {
+    try { const d = JSON.parse(b); if (d['@type'] === 'FAQPage') faq = d; }
+    catch { valido = false; }
+  }
+  r.ok(valido && bloques.length === 2, `/${lang} · los dos bloques JSON-LD son válidos`);
+  if (!faq) { r.ok(false, `/${lang} · falta el FAQPage`); continue; }
+
+  const seccion = t.match(/<section class="content-section faq[^"]*"[^>]*>([\s\S]*?)<\/section>/)[1];
+  const visible = [...seccion.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>/g)]
+    .map(m => [unescape(m[1].trim()), unescape(m[2].trim())]);
+  const desajustes = faq.mainEntity.filter((e, i) =>
+    !visible[i] || unescape(e.name) !== visible[i][0] ||
+    unescape(e.acceptedAnswer.text) !== visible[i][1]);
+  r.ok(desajustes.length === 0,
+       `/${lang} · el FAQPage coincide con la FAQ visible${desajustes.length ? ' — falla la ' + (faq.mainEntity.indexOf(desajustes[0]) + 1) + 'ª' : ''}`);
+}
+
+/* ---------------- 3. Paridad entre idiomas ---------------- */
+r.section('Paridad entre los cinco idiomas');
+const claves = (t) => new Set([...t.matchAll(/\n\s+(data-(?:toast|ad|cv|ed)-[a-z-]+)=/g)].map(m => m[1]));
+const ref = claves(html['es/index.html']);
+for (const lang of LANGS.slice(1)) {
+  const k = claves(html[`${lang}/index.html`]);
+  const faltan = [...ref].filter(x => !k.has(x));
+  const sobran = [...k].filter(x => !ref.has(x));
+  r.ok(faltan.length === 0 && sobran.length === 0,
+       `/${lang} · mismas cadenas que /es${faltan.length ? ' · faltan ' + faltan : ''}${sobran.length ? ' · sobran ' + sobran : ''}`);
+}
+const ids = (t) => new Set([...t.matchAll(/\sid="([A-Za-z0-9_-]+)"/g)].map(m => m[1]));
+const refIds = ids(html['es/index.html']);
+for (const lang of LANGS.slice(1)) {
+  const d = [...refIds].filter(x => !ids(html[`${lang}/index.html`]).has(x));
+  r.ok(d.length === 0, `/${lang} · mismos identificadores que /es${d.length ? ' · faltan ' + d : ''}`);
+}
+
+/* ---------------- 4. hreflang y canonical ---------------- */
+r.section('hreflang y canonical');
+for (const [page, t] of Object.entries(html)) {
+  if (page === 'index.html' || page === '404.html') continue;
+  const canon = t.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const alts = [...t.matchAll(/<link rel="alternate" hreflang="([a-z-]+)" href="([^"]+)"/g)];
+  const idiomas = alts.map(m => m[1]).filter(l => l !== 'x-default');
+  r.ok(!!canon && idiomas.length === 5 && alts.some(m => m[1] === 'x-default'),
+       `${page} · canonical + 5 hreflang + x-default`);
+  r.ok(alts.some(m => m[2] === canon), `${page} · el canonical aparece entre sus alternates`);
+}
+
+/* ---------------- 5. Sitemap ---------------- */
+r.section('Sitemap');
+const sitemap = await read('sitemap.xml');
+const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+r.ok(locs.length === 15, `las 15 URL públicas están listadas (${locs.length})`);
+const malas = [];
+for (const loc of locs) {
+  if (!loc.startsWith(BASE)) { malas.push(loc); continue; }
+  if (!(await resolves(loc.slice(BASE.length)))) malas.push(loc);
+}
+r.ok(malas.length === 0, `todas apuntan a una página real${malas.length ? ' — ' + malas : ''}`);
+const canonicos = new Set(Object.entries(html)
+  .filter(([p]) => p !== 'index.html' && p !== '404.html')
+  .map(([, t]) => t.match(/<link rel="canonical" href="([^"]+)"/)[1]));
+const ausentes = [...canonicos].filter(c => !locs.includes(c));
+r.ok(ausentes.length === 0, `ninguna página canónica se queda fuera${ausentes.length ? ' — ' + ausentes : ''}`);
+
+/* ---------------- 6. Metadatos sociales ---------------- */
+r.section('Metadatos sociales');
+for (const lang of LANGS) {
+  const t = html[`${lang}/index.html`];
+  const og = t.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  r.ok(og === `${BASE}/og-image-${lang}.png`, `/${lang} · og:image propio (${og})`);
+  r.ok(await exists(`og-image-${lang}.png`), `/${lang} · el fichero existe`);
+  for (const p of ['og:site_name', 'og:image:width', 'og:image:alt', 'twitter:image:alt']) {
+    if (!t.includes(`"${p}"`)) r.ok(false, `/${lang} · falta ${p}`);
+  }
+}
+r.ok(true, 'og:site_name, dimensiones y textos alternativos presentes');
+
+/* ---------------- Cierre ---------------- */
+console.log(r.fails ? `\n\x1b[31m${r.fails} comprobaciones fallidas\x1b[0m` : '\n\x1b[32mTodo correcto\x1b[0m');
+process.exit(r.fails ? 1 : 0);
