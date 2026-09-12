@@ -6,3 +6,52 @@ node_modules/
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
+
+# ── Secretos ────────────────────────────────────────────────────────────────
+# Las dos lineas de arriba eran nombres exactos, `.env` y `.env.local`, asi que
+# un `.env.production` o una copia `.env.bak` entraban. Y este es el unico repo
+# de los ocho que maneja una cuenta de servicio de Firebase: el despliegue usa
+# `secrets.FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285`, o sea que ese JSON existe, y
+# su nombre de descarga por omision es `<proyecto>-firebase-adminsdk-<sufijo>.json`.
+.env.*
+!.env.example
+*.env
+*serviceAccount*.json
+*service-account*.json
+*-adminsdk-*.json
+google-services.json
+GoogleService-Info.plist
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+.npmrc
+.netrc
+.pgpass
+
+# Volcados de base de datos: nunca son de mentira cuando hacen falta.
+*.sql
+*.dump
+
+# Copias del editor. Son el agujero de las reglas de nombre exacto: `.env` no
+# casa `.env.orig`, y ahi va el mismo contenido.
+*.bak
+*.orig
+*.rej
+*~
+
+# Herramientas locales de esta maquina.
+.claude/settings.local.json
+.claude/worktrees/
+.codex/
+
+# Playwright y axe-core se instalan para correr las pruebas, y entonces estos
+# dos aparecen en la raiz del sitio. `firebase.json` ya los excluye del
+# despliegue; esto es para que dejen de salir como pendientes en cada `status`.
+# El commit dc4e8b6 los saco de git a proposito y esta es la mitad que faltaba.
+package.json
+package-lock.json
