@@ -20,7 +20,7 @@ const r = reporter();
 const read = (p) => readFile(join(ROOT, p), 'utf8');
 const exists = async (p) => { try { await access(join(ROOT, p)); return true; } catch { return false; } };
 
-/* Igual que sirve Firebase: cleanUrls y sin barra final. */
+/* Igual que sirve Cloudflare con drop-trailing-slash: rutas limpias y sin barra final. */
 async function resolves(url) {
   const rel = url.replace(/^\//, '');
   if (rel === '') return exists('index.html');
@@ -42,7 +42,7 @@ r.ok(rotos.length === 0, `todos los enlaces internos existen${rotos.length ? '\n
 const conBarra = Object.entries(html)
   .flatMap(([page, t]) => [...t.matchAll(/href="(\/[a-z]{2}(?:\/[a-z]+)?\/)"/g)].map(m => `${page} → ${m[1]}`));
 r.ok(conBarra.length === 0,
-     `sin barra final (Firebase la redirige con un 301)${conBarra.length ? '\n     ' + conBarra.join('\n     ') : ''}`);
+     `sin barra final (Cloudflare la redirige)${conBarra.length ? '\n     ' + conBarra.join('\n     ') : ''}`);
 
 const terceros = Object.entries(html)
   .filter(([, t]) => /(?:href|src)="https:\/\/fonts\.(?:googleapis|gstatic)\.com|url\(https:\/\/fonts\./.test(t))
@@ -204,33 +204,31 @@ r.ok(faltanMeta.length === 0,
      `og:site_name, dimensiones y textos alternativos presentes${faltanMeta.length ? ' — faltan ' + faltanMeta : ''}`);
 
 /* ---------------- 7. Despliegue ---------------- */
-r.section('Despliegue (firebase.json)');
-const fb = JSON.parse(await read('firebase.json'));
-const hosting = fb.hosting[0];
+r.section('Despliegue (_headers y .assetsignore)');
 
-/* Traduce los globs que usa firebase.json (**, *, @(a|b)) a una expresión
-   regular. No cubre todo el lenguaje de globs, solo lo que hay en el fichero. */
-function globARegExp(patron) {
-  const escapa = (c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  let re = '';
-  for (let i = 0; i < patron.length; i++) {
-    if (patron[i] === '@' && patron[i + 1] === '(') {
-      const cierre = patron.indexOf(')', i);
-      re += '(?:' + patron.slice(i + 2, cierre).split('|').map(escapa).join('|') + ')';
-      i = cierre;
-    } else if (patron[i] === '*' && patron[i + 1] === '*') {
-      re += '.*'; i++;
-    } else if (patron[i] === '*') {
-      re += '[^/]*';
-    } else {
-      re += escapa(patron[i]);
+/* Lee `_headers` con la semántica de Cloudflare: cada regla que casa con la ruta suma sus
+   cabeceras en orden, `! Nombre` quita lo que pusieron las anteriores y, si dos reglas ponen
+   la misma, los valores se unen con coma. `*` casa con cualquier cosa, barras incluidas. */
+const reglas = [];
+for (const linea of (await read('_headers')).split('\n')) {
+  if (!linea.trim() || linea.trimStart().startsWith('#')) continue;
+  if (!/^\s/.test(linea)) { reglas.push({ patron: linea.trim(), ops: [] }); continue; }
+  const t = linea.trim();
+  if (t.startsWith('! ')) reglas.at(-1).ops.push({ quita: t.slice(2).trim().toLowerCase() });
+  else { const i = t.indexOf(':'); reglas.at(-1).ops.push({ pon: t.slice(0, i).trim().toLowerCase(), valor: t.slice(i + 1).trim() }); }
+}
+const patronARegExp = (p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+function cacheDe(ruta) {
+  const cab = new Map();
+  for (const regla of reglas) {
+    if (!patronARegExp(regla.patron).test(ruta)) continue;
+    for (const op of regla.ops) {
+      if (op.quita) cab.delete(op.quita);
+      else cab.set(op.pon, cab.has(op.pon) ? `${cab.get(op.pon)}, ${op.valor}` : op.valor);
     }
   }
-  return new RegExp(`^${re}$`);
+  return cab.has('cache-control') ? [cab.get('cache-control')] : [];
 }
-const cacheDe = (ruta) => (hosting.headers || [])
-  .filter(regla => globARegExp(regla.source).test(ruta))
-  .flatMap(regla => regla.headers.filter(h => h.key.toLowerCase() === 'cache-control').map(h => h.value));
 
 // Ni /js ni /css llevan hash en la ruta, así que no se pueden cachear como si
 // fueran inmutables: quien tenga la hoja vieja recibe el HTML nuevo y se queda
@@ -241,23 +239,21 @@ const eternas = [];
 for (const ruta of sinVersion) {
   for (const valor of cacheDe(ruta)) {
     const edad = Number(valor.match(/max-age=(\d+)/)?.[1] ?? 0);
-    if (/immutable/.test(valor) || edad > 300) eternas.push(`${ruta}: ${valor}`);
+    if (/immutable/.test(valor) || edad > 300 || valor.includes(',  ') || /max-age=.*max-age=/.test(valor)) eternas.push(`${ruta}: ${valor}`);
   }
 }
-r.ok(eternas.length === 0, `js y css revalidan${eternas.length ? ' — ' + eternas : ''}`);
+r.ok(eternas.length === 0, `js y css revalidan${eternas.length ? ': ' + eternas : ''}`);
 
-// Las reglas de cabeceras casan contra la ruta pedida, y las URL públicas son
-// limpias: /es no acaba en .html, así que la regla de los cinco minutos no las
-// alcanzaba y salían sin Cache-Control ninguno.
-const sinCache = locs.map(l => l.slice(BASE.length) || '/').filter(ruta => cacheDe(ruta).length === 0);
-r.ok(sinCache.length === 0, `las 15 URL públicas llevan Cache-Control${sinCache.length ? ' — ' + sinCache : ''}`);
+// Las URL públicas son limpias (/es no acaba en .html): tienen que llevar igualmente
+// un único Cache-Control, sin valores unidos por solaparse dos reglas.
+const sinCache = locs.map(l => l.slice(BASE.length) || '/')
+  .filter(ruta => cacheDe(ruta).length !== 1 || /max-age=.*max-age=/.test(cacheDe(ruta)[0]));
+r.ok(sinCache.length === 0, `las 15 URL públicas llevan un Cache-Control${sinCache.length ? ': ' + sinCache : ''}`);
 
-// Una rewrite comodín deja el estado de cualquier URL desconocida en manos de
-// un caso especial: que el destino sea justo 404.html. Sin ella, Firebase sirve
-// 404.html con estado 404 por su cuenta.
-const comodines = (hosting.rewrites || []).filter(rw => rw.source === '**');
-r.ok(comodines.length === 0,
-     `sin rewrite comodín${comodines.length ? ' — ' + JSON.stringify(comodines) : ''}`);
+// Lo que no es la web no se publica.
+const ignorado = (await read('.assetsignore')).split('\n').map(l => l.trim());
+const faltan = ['.git', 'tests', '_source', 'README.md', 'wrangler.jsonc'].filter(x => !ignorado.includes(x));
+r.ok(faltan.length === 0, `.assetsignore deja fuera repo, pruebas y fuentes${faltan.length ? ': falta ' + faltan : ''}`);
 
 /* ---------------- 8. Las cifras del texto contra las del código ---------------- */
 /* Ya han aparecido tres textos que decían un número distinto del que hace el

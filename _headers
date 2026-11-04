@@ -1,0 +1,44 @@
+# Cabeceras de Kiacos.fotos (Cloudflare, assets de Worker). Si dos reglas ponen la misma cabecera,
+# Cloudflare las une con coma: las excepciones quitan la general con `! Nombre` antes de la suya.
+# La CSP abre Google AdSense (scripts, marcos y peticiones de googlesyndication y doubleclick).
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=(), interest-cohort=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://googleads.g.doubleclick.net https://*.doubleclick.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Cache-Control: public, max-age=300, must-revalidate
+
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.png
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.jpeg
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.ico
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/*.gif
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

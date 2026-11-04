@@ -1,0 +1,18 @@
+# Lo que hay en el repo y no es la web (ver wrangler.jsonc).
+.git
+.github
+.gitignore
+.gitattributes
+.firebaserc
+.wrangler
+wrangler.jsonc
+firebase.json
+README.md
+_source
+tests
+node_modules
+package.json
+package-lock.json
+**/*.tmp*
+**/*.bak
+**/.DS_Store

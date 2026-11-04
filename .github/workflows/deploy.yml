@@ -1,4 +1,4 @@
-name: Deploy Kiacos.fotos
+name: Comprobaciones Kiacos.fotos
 
 on:
   push:
@@ -22,38 +22,3 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/content.mjs
-
-  deploy:
-    name: Deploy to Firebase Hosting
-    needs: check
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      # El secreto de la cuenta de servicio se da de alta a mano en el repo.
-      # Mientras no exista, el workflow se salta el despliegue y termina en verde
-      # en lugar de fallar en cada push.
-      - name: Check deploy credentials
-        id: guard
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285 }}
-        run: |
-          if [ -z "$SA" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Falta el secreto FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285; se omite el despliegue."
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Deploy to Firebase Hosting (kiacos-fotos)
-        if: steps.guard.outputs.ready == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285 }}
-          projectId: kiacos-a4285
-          target: kiacos-fotos
-          channelId: live
-          entryPoint: .

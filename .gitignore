@@ -55,3 +55,4 @@ id_ed25519*
 # El commit dc4e8b6 los saco de git a proposito y esta es la mitad que faltaba.
 package.json
 package-lock.json
+.wrangler

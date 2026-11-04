@@ -1,0 +1,16 @@
+// Kiacos.fotos servida como assets estáticos de un Worker de Cloudflare (sin código de Worker).
+// Se publica la raíz del repo tal cual (no hay build); `.assetsignore` deja fuera lo que no es
+// web y `_headers` pone las cabeceras. Despliegue: `npx wrangler deploy`.
+{
+  "name": "kiacos-fotos",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    // `/es` sirve `es/index.html` y `/es/` redirige a `/es`: la forma canónica sin barra final.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "fotos.kiacos.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

@@ -55,9 +55,8 @@ node tests/run.mjs       # navegador: las tres herramientas y el teclado
 ```
 
 `content.mjs` no necesita nada; `run.mjs` necesita Playwright (`npm i -D playwright`)
-y levanta su propio servidor imitando el `cleanUrls` + `trailingSlash: false` de
-Firebase. Ni las pruebas ni `node_modules/` se despliegan (`firebase.json` los
-excluye). Detalle de lo que vigila cada uno en [`tests/README.md`](tests/README.md).
+y levanta su propio servidor imitando las URL sin barra final de producción. Ni las
+pruebas ni `node_modules/` se despliegan (`.assetsignore` los excluye). Detalle de lo que vigila cada uno en [`tests/README.md`](tests/README.md).
 
 ## Estructura
 
@@ -89,7 +88,7 @@ excluye). Detalle de lo que vigila cada uno en [`tests/README.md`](tests/README.
 │       ├── converter.js     # conversor multi-formato con ZIP por lotes
 │       └── ico.js           # codificador ICO (BMP <64px, PNG ≥64px, bytesInRes correcto)
 ├── tests/             # comprobaciones estáticas y de navegador (no se despliegan)
-├── firebase.json, .firebaserc
+├── wrangler.jsonc, _headers, .assetsignore
 └── .github/workflows/deploy.yml
 ```
 
@@ -107,7 +106,7 @@ Las cadenas de UI (toasts, etiquetas de botón) también van en línea en cada H
 
 El selector de idioma de la cabecera conserva la pestaña actual vía hash: `/es#converter` → EN → `/en#converter`. Los ítems son enlaces reales, así que el cambio de idioma también funciona sin JavaScript.
 
-`firebase.json` sirve con `cleanUrls` y `trailingSlash: false`, así que la forma canónica de cada URL va **sin barra final** (`/es`, `/es/terminos`). Los enlaces internos la respetan para no encadenar un 301 en cada clic.
+`wrangler.jsonc` sirve con `html_handling: drop-trailing-slash`, así que la forma canónica de cada URL va **sin barra final** (`/es`, `/es/terminos`). Los enlaces internos la respetan para no encadenar un 301 en cada clic.
 
 ## Editor anti-OOM
 
@@ -130,25 +129,29 @@ Para encenderlos cuando AdSense apruebe el dominio:
 3. **Activar** Privacidad y mensajes en [adsense.google.com](https://adsense.google.com/) → mensaje RGPD → «Gestionar sitios» → publicar para `fotos.kiacos.com`. Google inyecta su CMP certificado IAB TCF v2.2. **No montar un banner de cookies propio** — AdSense suspende cuentas por CMP no certificados en la UE.
 4. **Poner los IDs de hueco** en cada `<aside class="ads-slot" data-slot="..." data-ad-slot="...">` desde el panel de AdSense.
 
-## Despliegue en Firebase Hosting
+## Despliegue en Cloudflare
 
-### Requisitos (una sola vez)
+Desde noviembre de 2026 la web es un **Worker de Cloudflare con assets estáticos** (`kiacos-fotos`,
+sin código de Worker) enlazado a `fotos.kiacos.com`, en la misma cuenta y zona que kiacos.com. No
+hay build: se publica la raíz del repo tal cual.
 
-1. **Sitio de Hosting** en la consola de Firebase: proyecto `kiacos-a4285`, Hosting → añadir sitio → `kiacos-fotos`.
-2. **Dominio propio** `fotos.kiacos.com`: consola → Hosting → sitio `kiacos-fotos` → añadir dominio; TXT de verificación y después los A/AAAA.
-3. **Secreto de CI**: `FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285` en Settings → Secrets de este repo, con la clave JSON de una cuenta de servicio con los roles **Firebase Hosting Admin** + **Cloud Run Viewer** en `kiacos-a4285`. Sin ese secreto el workflow se salta el despliegue y termina en verde.
-
-### Despliegue manual
+| Fichero | Qué hace |
+|---|---|
+| `wrangler.jsonc` | Nombre, dominio y `drop-trailing-slash` (`/es` sirve `es/index.html`) |
+| `_headers` | CSP (abre AdSense), cabeceras de seguridad y `Cache-Control` por tipo de fichero |
+| `.assetsignore` | Lo que no se publica: `.git`, `tests/`, `_source/`, README, configuración |
 
 ```bash
-npm install -g firebase-tools     # una vez
-firebase login                    # una vez
-firebase deploy --only hosting:kiacos-fotos --project kiacos-a4285
+npx wrangler login     # una vez
+npx wrangler deploy    # publica en fotos.kiacos.com
 ```
 
-### CI
+En `/` sale `index.html`, que manda al visitante a su idioma (`/es`, `/en`, `/fr`, `/de`, `/eu`).
+Antes Firebase Hosting (sitio `kiacos-fotos` de `kiacos-a4285`) lo hacía en el servidor con su
+`i18n`; ahora es esa página la que reparte, como ya hacía de respaldo.
 
-`.github/workflows/deploy.yml` se dispara en cada push a `main` (y a mano con `workflow_dispatch`).
+El workflow de `.github/workflows/deploy.yml` solo corre las comprobaciones de contenido: ya no
+despliega.
 
 ## SEO
 
@@ -156,7 +159,7 @@ firebase deploy --only hosting:kiacos-fotos --project kiacos-a4285
 - `<title>`, `<meta description>`, tarjetas OG/Twitter, JSON-LD `WebApplication` + `FAQPage` — todo por locale.
 - `hreflang` enlaza los 5 idiomas + `x-default → /es`.
 - `sitemap.xml` + `robots.txt` en la raíz.
-- `Cache-Control: immutable` en estáticos, `max-age=300 must-revalidate` en HTML/JSON vía cabeceras de `firebase.json`.
+- `Cache-Control: immutable` en estáticos, `max-age=300 must-revalidate` en HTML/JSON vía `_headers`.
 - Cabeceras de seguridad: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP.
 
 ## Accesibilidad

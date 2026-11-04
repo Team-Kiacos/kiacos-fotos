@@ -1,7 +1,7 @@
 # Pruebas
 
 Dos guiones sin infraestructura: se ejecutan con Node y **no forman parte del
-sitio** (`firebase.json` los excluye del despliegue).
+sitio** (`.assetsignore` los excluye del despliegue).
 
 ```bash
 node tests/content.mjs   # estático: enlaces, JSON-LD, hreflang, sitemap, paridad i18n
@@ -22,7 +22,7 @@ paso de build y sin `package.json` propio.
 **`content.mjs`** — lo que se rompe al mantener cinco idiomas a mano:
 
 - Ningún `href`/`src` interno apunta a un fichero inexistente, y ninguno lleva
-  barra final (Firebase la redirige con un 301).
+  barra final (Cloudflare la redirige).
 - Los dos bloques JSON-LD de cada idioma son válidos y el `FAQPage` dice
   exactamente lo mismo que la FAQ visible.
 - Los cinco HTML tienen el mismo juego de `data-toast-*` y los mismos `id`, así
@@ -34,7 +34,7 @@ paso de build y sin `package.json` propio.
 - Cada idioma tiene su propia tarjeta OG y el fichero existe.
 
 **`run.mjs`** — lo que solo se ve con un navegador de verdad. Levanta su propio
-servidor estático imitando el `cleanUrls` + `trailingSlash: false` de Firebase y
+servidor estático imitando las URL sin barra final de producción y
 fabrica las imágenes de prueba en la propia página (no hay binarios en el repo):
 
 - Los cinco idiomas arrancan, levantan la cortina y no piden nada a terceros.
