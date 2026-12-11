@@ -51,7 +51,10 @@ code {
   padding: var(--fk-5);
 }
 @media (min-width: 768px) { .card { padding: var(--fk-6); } }
-.card + .card { margin-top: var(--fk-4); }
+/* Separación entre tarjetas que no depende de quién va al lado: entre dos
+   tarjetas puede haber una cola oculta o la fila del botón, y con `.card + .card`
+   se quedaban pegadas. El margen del botón y este se funden en uno solo. */
+.card ~ .card { margin-top: var(--fk-4); }
 .card__title {
   font: 700 16px/1.2 var(--fk-font);
   letter-spacing: -.01em;

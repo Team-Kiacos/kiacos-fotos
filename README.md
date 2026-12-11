@@ -27,6 +27,7 @@ Después se abre `http://localhost:3000/es` (o el puerto que corresponda). No ha
 ```bash
 node tests/content.mjs   # estático: enlaces, JSON-LD, hreflang, sitemap, paridad entre idiomas
 node tests/run.mjs       # navegador: las tres herramientas, el teclado y la accesibilidad
+node tests/solapes.mjs   # maqueta: solapes, bloques pegados y desbordes en 4 anchos y 5 idiomas
 ```
 
 `content.mjs` no necesita nada. `run.mjs` necesita Playwright (`npm i -D playwright && npx playwright install chromium`) y levanta su propio servidor imitando las URL sin barra final de producción. Ni las pruebas ni `node_modules/` se despliegan (`.assetsignore` los excluye). Lo que vigila cada uno está en [`tests/README.md`](tests/README.md).

@@ -852,7 +852,9 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 .cta-row {
   display: flex;
   justify-content: center;
-  margin: var(--fk-6) 0 0;
+  /* Aire por los dos lados: el botón va entre la cola y las opciones, y con
+     solo el margen de arriba quedaba pegado a la tarjeta de debajo. */
+  margin: var(--fk-5) 0;
 }
 .cta {
   display: inline-flex;

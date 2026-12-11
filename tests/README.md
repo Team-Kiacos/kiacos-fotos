@@ -6,6 +6,7 @@ sitio** (`.assetsignore` los excluye del despliegue).
 ```bash
 node tests/content.mjs   # estático: enlaces, JSON-LD, hreflang, sitemap, paridad i18n
 node tests/run.mjs       # navegador: las tres herramientas y el teclado
+node tests/solapes.mjs   # maqueta: solapes, bloques pegados y desbordes en 4 anchos y 5 idiomas
 ```
 
 `content.mjs` no necesita nada. `run.mjs` necesita Playwright:
@@ -64,3 +65,9 @@ fabrica las imágenes de prueba en la propia página (no hay binarios en el repo
   (CLS 0), primer pintado por debajo de 2,5 s y menos de 400 KB.
 
 Cualquier fallo devuelve código de salida 1.
+
+**`solapes.mjs`**: recorre la página a 390, 768, 1280 y 1920 px en los cinco idiomas, en
+cada estado que cambia la maqueta (vacía, cola llena, procesado, conversor a ICO, editor
+con imagen y preguntas abiertas), y falla si dos cajas se pisan, si dos bloques del flujo
+quedan a menos de 8 px o si algo se sale por la derecha. Los toasts flotan a propósito y
+no cuentan. Necesita Playwright, como `run.mjs`.
