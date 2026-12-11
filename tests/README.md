@@ -19,7 +19,7 @@ paso de build y sin `package.json` propio.
 
 ## Qué vigila cada uno
 
-**`content.mjs`** — lo que se rompe al mantener cinco idiomas a mano:
+**`content.mjs`**: lo que se rompe al mantener cinco idiomas a mano:
 
 - Ningún `href`/`src` interno apunta a un fichero inexistente, y ninguno lleva
   barra final (Cloudflare la redirige).
@@ -33,12 +33,12 @@ paso de build y sin `package.json` propio.
   queda fuera.
 - Cada idioma tiene su propia tarjeta OG y el fichero existe.
 
-**`run.mjs`** — lo que solo se ve con un navegador de verdad. Levanta su propio
+**`run.mjs`**: lo que solo se ve con un navegador de verdad. Levanta su propio
 servidor estático imitando las URL sin barra final de producción y
 fabrica las imágenes de prueba en la propia página (no hay binarios en el repo):
 
 - Los cinco idiomas arrancan, levantan la cortina y no piden nada a terceros.
-- Anti-duplicado: un PNG sin «cambio de formato» sigue saliendo PNG. Y lo que
+- Anti-duplicado: un PNG sin "cambio de formato" sigue saliendo PNG. Y lo que
   vende el producto: una foto que entra con un segmento EXIF sale sin él, con
   más de la mitad de los píxeles cambiados pero menos de 12/255 de diferencia
   media, y un recorte dentro de lo que promete la FAQ. La comparación compensa
@@ -49,7 +49,7 @@ fabrica las imágenes de prueba en la propia página (no hay binarios en el repo
 - Editor: rotar, deshacer, exportar a JPG con fondo blanco (no negro), y añadir,
   deseleccionar y borrar un texto.
 - Recorte visual: las asas se arrastran con el panel abierto, las ocho se pueden
-  pinchar, el recuadro sobrevive a un cambio de escala del lienzo y «Aplicar»
+  pinchar, el recuadro sobrevive a un cambio de escala del lienzo y "Aplicar"
   recorta.
 - Pegar una imagen con Ctrl+V la carga en la herramienta activa y pegar texto no
   hace nada.

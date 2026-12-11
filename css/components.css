@@ -1,5 +1,5 @@
 /* ============================================================
-   Kiacos.fotos — components.css · tema «Darkroom»
+   Kiacos.fotos: components.css, tema "Darkroom"
    Botones, menús, sliders, tiles, toasts, presets ICO, editor.
    Sobre oscuro no hay sombras para separar: salto de tono + 1px.
    La única sombra permitida es la de lo que flota (menú/modal/toast).
@@ -31,7 +31,7 @@
   cursor: not-allowed;
 }
 
-/* Primario · claro sobre oscuro, se vuelve naranja al pasar el ratón */
+/* Primario: claro sobre oscuro, se vuelve naranja al pasar el ratón */
 .btn--primary {
   background: var(--fk-text);
   color: var(--fk-bg);
@@ -74,7 +74,7 @@
 
 .btn--block { width: 100%; }
 
-/* ---------- Menú desplegable (idioma) — flota de verdad ---------- */
+/* ---------- Menú desplegable (idioma): flota de verdad ---------- */
 .menu { position: relative; }
 /* Las páginas legales no cargan JS: allí el menú es un <details> y se abre solo
    con CSS. En la app lo abre main.js con la clase .is-open. */
@@ -199,8 +199,6 @@ details.menu[open] > .menu__panel { display: block; }
 .seg { margin-top: var(--fk-4); padding-top: var(--fk-4); border-top: 1px solid var(--fk-hairline); }
 .seg__title {
   font: 800 10px/1 var(--fk-font);
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
   color: var(--fk-accent);
   margin: 0 0 10px;
 }
@@ -220,8 +218,6 @@ details.menu[open] > .menu__panel { display: block; }
   padding: 9px 16px;
   border-radius: var(--fk-r-pill);
   font: 600 11px/1 var(--fk-font);
-  letter-spacing: .08em;
-  text-transform: uppercase;
   color: var(--fk-muted);
   cursor: pointer;
   user-select: none;
@@ -235,8 +231,6 @@ details.menu[open] > .menu__panel { display: block; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 var(--fk-3); }
 .field__label {
   font: 600 11.5px/1.4 var(--fk-font);
-  letter-spacing: .06em;
-  text-transform: uppercase;
   color: var(--fk-muted);
 }
 .input, .select {
@@ -353,11 +347,9 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   border-radius: var(--fk-r-pill);
   border: 1px solid currentColor;
   font: 600 10px/1.3 var(--fk-font);
-  letter-spacing: .1em;
-  text-transform: uppercase;
   margin-bottom: 6px;
   /* La tarjeta recorta lo que se salga (overflow: hidden), así que la píldora
-     no puede pasarse de ancho: en alemán «HERUNTERGELADEN» sola mide más que
+     no puede pasarse de ancho: en alemán "HERUNTERGELADEN" sola mide más que
      la columna en un móvil estrecho y se quedaba cortada por la mitad. Se
      parte con guion donde el navegador sepa hacerlo y a la fuerza donde no. */
   max-width: 100%;
@@ -390,9 +382,7 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   border-radius: var(--fk-r-pill);
   color: var(--fk-text);
   font: 600 11px/1 var(--fk-font);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  /* Mismo motivo que la píldora de estado: «HERUNTERLADEN» no cabe en una
+  /* Mismo motivo que la píldora de estado: "HERUNTERLADEN" no cabe en una
      columna de móvil estrecho y la tarjeta lo recortaba. */
   overflow-wrap: break-word;
   hyphens: auto;
@@ -407,7 +397,7 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 /* Ya descargado en modo individual: no queda blob que dar. */
 .tile__dl:disabled { color: var(--fk-muted-2); border-color: transparent; cursor: default; }
 
-/* ---------- Toasts — flotan ---------- */
+/* ---------- Toasts: flotan ---------- */
 .toast-stack {
   position: fixed;
   bottom: var(--fk-4);
@@ -485,7 +475,7 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   margin: var(--fk-2) 0 0;
 }
 
-/* ---------- Editor — 2 columnas ---------- */
+/* ---------- Editor: 2 columnas ---------- */
 .editor-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -524,7 +514,7 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   position: relative;
   overflow: hidden;
   /* Aire alrededor del lienzo: las asas del recorte sobresalen 5 px y con el
-     overflow oculto quedaban cortadas —e inservibles— justo en las esquinas. */
+     overflow oculto quedaban cortadas, e inservibles, justo en las esquinas. */
   padding: var(--fk-3);
 }
 .editor-canvas-wrap canvas {
@@ -585,8 +575,6 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 }
 .editor-panel__group > summary {
   font: 800 10px/1 var(--fk-font);
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
   color: var(--fk-accent);
   cursor: pointer;
   list-style: none;
@@ -702,8 +690,6 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 }
 .opt-group__title {
   font: 800 10px/1 var(--fk-font);
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
   color: var(--fk-accent);
   margin: 0 0 var(--fk-2);
 }
@@ -737,7 +723,7 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
 .options-body { transition: opacity var(--fk-base) var(--fk-ease); }
 .options-body.collapsed { display: none; }
 
-/* ---------- Modal — flota ---------- */
+/* ---------- Modal: flota ---------- */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -898,4 +884,14 @@ input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
   gap: 6px var(--fk-4);
   margin-bottom: var(--fk-3);
 }
-.app-footer__links .sep { color: var(--fk-muted-2); }  /* puntuación decorativa */
+
+/* ---------- Miniatura recién llegada a la cola ---------- */
+/* Un fundido corto y un leve ascenso: lo justo para que se note que la foto ha
+   entrado, sin rebotes. Con movimiento reducido la guardia global lo apaga. */
+@keyframes fk-tile-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+.tile.is-new { animation: fk-tile-in var(--fk-base) var(--fk-ease) both; }
+.tile.is-new .tile__thumb { box-shadow: inset 0 0 0 1px var(--fk-accent); }
+.cta-row[hidden] { display: none; }

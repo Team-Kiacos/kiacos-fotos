@@ -3,10 +3,8 @@
 .github
 .gitignore
 .gitattributes
-.firebaserc
 .wrangler
 wrangler.jsonc
-firebase.json
 README.md
 _source
 tests

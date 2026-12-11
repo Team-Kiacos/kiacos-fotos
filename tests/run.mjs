@@ -44,15 +44,15 @@ for (const lang of LANGS) {
   await page.goto(`${base}/${lang}`, { waitUntil: 'load' });
   await page.waitForTimeout(250);
   r.ok(!(await page.evaluate(() => document.documentElement.classList.contains('kf-loading'))),
-       `/${lang} · la cortina de carga se levanta`);
+       `/${lang}: la cortina de carga se levanta`);
   const faltan = await page.evaluate(() => ['statusDownloaded', 'infoStreamMode', 'infoStreamDone',
     'statusPending', 'btnDownload', 'warnProcessing']
     .filter(k => document.body.dataset[`toast${k[0].toUpperCase()}${k.slice(1)}`] === undefined));
-  r.ok(faltan.length === 0, `/${lang} · cadenas de interfaz completas${faltan.length ? ' ' + faltan : ''}`);
+  r.ok(faltan.length === 0, `/${lang}: cadenas de interfaz completas${faltan.length ? ' ' + faltan : ''}`);
   const pestañas = await page.$$eval('.tabs-nav__btn', bs => ({ n: bs.length, bien: bs.every(b =>
     document.getElementById(b.getAttribute('aria-controls'))?.getAttribute('aria-labelledby') === b.id) }));
   r.ok(pestañas.n === TABS && pestañas.bien,
-       `/${lang} · cada pestaña apunta a su panel${pestañas.n !== TABS ? ` — ${pestañas.n} pestañas` : ''}`);
+       `/${lang}: cada pestaña apunta a su panel${pestañas.n !== TABS ? `: ${pestañas.n} pestañas` : ''}`);
 
   // Los diez interruptores del anti-duplicado deben decir qué hacen.
   const interruptores = await page.evaluate(() => {
@@ -66,18 +66,18 @@ for (const lang of LANGS) {
     return { n: todos.length, sinNombre: arbol };
   });
   r.ok(interruptores.n === OPCIONES && interruptores.sinNombre.length === 0,
-       `/${lang} · los interruptores tienen nombre accesible` +
-       `${interruptores.n !== OPCIONES ? ` — ${interruptores.n} encontrados` : ''}` +
-       `${interruptores.sinNombre.length ? ' — ' + interruptores.sinNombre : ''}`);
+       `/${lang}: los interruptores tienen nombre accesible` +
+       `${interruptores.n !== OPCIONES ? `: ${interruptores.n} encontrados` : ''}` +
+       `${interruptores.sinNombre.length ? ': ' + interruptores.sinNombre : ''}`);
 
   // Ninguna etiqueta de pestaña puede quedar cortada a la mitad.
   const cortadas = await page.$$eval('.tabs-nav__btn', bs => ({ n: bs.length,
     malas: bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()) }));
   r.ok(cortadas.n === TABS && cortadas.malas.length === 0,
-       `/${lang} · etiquetas de pestaña completas${cortadas.n !== TABS ? ` — ${cortadas.n} pestañas` : ''}` +
-       `${cortadas.malas.length ? ' — ' + cortadas.malas : ''}`);
+       `/${lang}: etiquetas de pestaña completas${cortadas.n !== TABS ? `: ${cortadas.n} pestañas` : ''}` +
+       `${cortadas.malas.length ? ': ' + cortadas.malas : ''}`);
 
-  // Singular y plural de verdad, no «1 imagen(es)».
+  // Singular y plural de verdad, no "1 imagen(es)".
   const uno = await makeImage(page, { type: 'image/jpeg' });
   await upload(page, 'adFileInput', 'a.jpg', uno, 'image/jpeg');
   await page.waitForTimeout(150);
@@ -86,9 +86,9 @@ for (const lang of LANGS) {
   await page.waitForTimeout(150);
   const t2 = (await page.textContent('#adGridTitle')) + ' | ' + (await page.textContent('#adCtaLabel'));
   r.ok(!/\(s\)|\(es\)|\(er\)/.test(t1 + t2) && t1 !== t2,
-       `/${lang} · singular y plural distintos y sin «(s)» — ${t1}`);
+       `/${lang}: singular y plural distintos y sin "(s)": ${t1}`);
 }
-r.ok(terceros.size === 0, `sin peticiones a terceros${terceros.size ? ' — ' + [...terceros] : ''}`);
+r.ok(terceros.size === 0, `sin peticiones a terceros${terceros.size ? ': ' + [...terceros] : ''}`);
 
 /* ---------------- 2. Anti-duplicado ---------------- */
 r.section('Anti-duplicado');
@@ -103,10 +103,10 @@ await page.click('#adBtnProcess');
 await page.waitForSelector('#adImgGrid .tile.is-done', { timeout: 20000 });
 const dl = await descarga;
 r.ok(!!dl && dl.suggestedFilename().endsWith('.png'),
-     `sin «cambio de formato» un PNG sigue siendo PNG (${dl && dl.suggestedFilename()})`);
+     `sin "cambio de formato" un PNG sigue siendo PNG (${dl && dl.suggestedFilename()})`);
 
 // Al repintar la rejilla (añadir otro fichero) los ya hechos deben conservar su
-// estado, no volver a «Pendiente», y no dejar un <img src="null"> detrás.
+// estado, no volver a "Pendiente", y no dejar un <img src="null"> detrás.
 // La cola rechaza ficheros mientras procesa: hay que esperar a que termine.
 await page.waitForFunction(() => !document.getElementById('adBtnProcess').disabled, null, { timeout: 15000 });
 await upload(page, 'adFileInput', 'segunda.png', conAlfa, 'image/png');
@@ -118,9 +118,9 @@ const tiles = await page.evaluate(() => [...document.querySelectorAll('#adImgGri
 })));
 r.ok(tiles.length === 2 && tiles[0].estado.includes('status--done'),
      'el ya procesado conserva su estado al repintar');
-r.ok(tiles.every(t => t.src !== 'null'), 'ninguna miniatura queda apuntando a «null»');
+r.ok(tiles.every(t => t.src !== 'null'), 'ninguna miniatura queda apuntando a "null"');
 r.ok(tiles[0].off, 'el botón Descargar se apaga cuando ya no hay blob');
-r.ok(/·\s*\d+([.,]\d+)?\s*(B|KB|MB)$/.test((await page.textContent('#adImgGrid .tile__status')).trim()),
+r.ok(/,\s*\d+([.,]\d+)?\s*(B|KB|MB)$/.test((await page.textContent('#adImgGrid .tile__status')).trim()),
      `la miniatura dice cuánto pesa el resultado (${(await page.textContent('#adImgGrid .tile__status')).trim()})`);
 
 // La promesa del producto, comprobada sobre los bytes de salida: fuera EXIF y
@@ -182,9 +182,9 @@ if (dlIco) {
   const bytes = await (await import('node:fs/promises')).readFile(await dlIco.path());
   const ico = parseIco(bytes);
   r.ok(ico.problemas.length === 0,
-       `la cabecera del ICO es válida${ico.problemas.length ? ' — ' + ico.problemas.join('; ') : ''}`);
+       `la cabecera del ICO es válida${ico.problemas.length ? ': ' + ico.problemas.join('; ') : ''}`);
   r.ok(ico.n === 3 && ico.entradas.every(e => e.tipo === 'dib'),
-       `el preset «favicon» da 16·32·48 en DIB (${ico.entradas.map(e => e.ancho + e.tipo[0]).join(' ')})`);
+       `el preset "favicon" da 16, 32 y 48 en DIB (${ico.entradas.map(e => e.ancho + e.tipo[0]).join(' ')})`);
   // La fuente es 400×100: encajada sin deformar deja 18 filas vacías arriba y
   // abajo de un icono de 48 (48 × 100/400 = 12 de contenido).
   const e48 = ico.entradas.find(e => e.ancho === 48);
@@ -202,7 +202,7 @@ if (todas) {
   const ico = parseIco(await (await import('node:fs/promises')).readFile(await todas.path()));
   r.ok(ico.problemas.length === 0 && ico.n === 5 &&
        ico.entradas.filter(e => e.tipo === 'png').map(e => e.ancho).join(',') === '64,256',
-       `el preset «todas» da 16·32·48·64·256 con PNG en 64 y 256 (${ico.entradas.map(e => e.ancho + e.tipo[0]).join(' ')})`);
+       `el preset "todas" da 16, 32, 48, 64 y 256 con PNG en 64 y 256 (${ico.entradas.map(e => e.ancho + e.tipo[0]).join(' ')})`);
 }
 
 // Cambiar la calidad tiene que rehacer la conversión, no devolver la anterior.
@@ -261,7 +261,7 @@ if (zip) {
 /* ---------------- 4. Editor ---------------- */
 r.section('Editor');
 // Sin imagen tiene que verse el mensaje de estado vacío: un comentario mal
-// colocado dejó «.editor-empty { display:none }» global y desapareció en los
+// colocado dejó ".editor-empty { display:none }" global y desapareció en los
 // cinco idiomas sin que ninguna comprobación se enterara.
 const vacio = await browser.newContext();
 const vp = await vacio.newPage();
@@ -323,12 +323,12 @@ if (jpg) {
   r.ok(px[0] > 240 && px[1] > 240 && px[2] > 240, `JPG con fondo blanco, no negro (${px.slice(0, 3)})`);
 }
 const avisoExport = (await page.$$eval('.toast', ts => ts.map(t => t.textContent))).join(' | ');
-r.ok(/·\s*\d+([.,]\d+)?\s*(B|KB|MB)/.test(avisoExport),
+r.ok(/\d+([.,]\d+)?\s*(B|KB|MB)\b/.test(avisoExport),
      `el aviso de exportación dice el peso (${avisoExport.slice(0, 60)})`);
 
 // Ráfaga de eventos del slider: el último valor tiene que acabar pintado, no
-// perderse porque llegara mientras se renderizaba el anterior. «Más claro que
-// con el slider a 0» no lo comprueba: cualquier valor intermedio lo cumple. Se
+// perderse porque llegara mientras se renderizaba el anterior. "Más claro que
+// con el slider a 0" no lo comprueba: cualquier valor intermedio lo cumple. Se
 // afirma el tono concreto que corresponde a 100, que es brightness(2) sobre el
 // original, y que la ráfaga acaba exactamente donde acaba ponerlo a 100 solo.
 const medioTono = () => page.evaluate(() => {
@@ -571,6 +571,8 @@ const rotulo = () => pr.evaluate(() => {
 });
 // Se aparta del centro: espejado en el centro exacto no se mueve, y entonces la
 // comprobación no distinguiría un rótulo del derecho de uno del revés.
+// Como haría una persona: primero se baja hasta el lienzo y luego se arrastra.
+await pr.locator('#edCanvas').scrollIntoViewIfNeeded();
 const cajaPr = await pr.locator('#edCanvas').boundingBox();
 await pr.mouse.move(cajaPr.x + cajaPr.width / 2, cajaPr.y + cajaPr.height / 2);
 await pr.mouse.down();
@@ -686,7 +688,7 @@ await page.waitForTimeout(1000);
 const asas = await cropHandlesReachable(page);
 r.ok(asas.total === ASAS, `las ocho asas del recorte están en el DOM (${asas.total})`);
 r.ok(asas.total === 8 && asas.tapadas.length === 0,
-     `las 8 asas se pueden pinchar${asas.tapadas.length ? ' — tapadas: ' + asas.tapadas : ''}`);
+     `las 8 asas se pueden pinchar${asas.tapadas.length ? ': tapadas: ' + asas.tapadas : ''}`);
 const anchoAntes = await page.evaluate(() => edCanvas.width);
 await page.click('#edBtnCropApply');
 await page.waitForTimeout(600);
@@ -714,7 +716,7 @@ r.ok(await page.getAttribute('#langTrigger', 'aria-expanded') === 'false' &&
      await page.evaluate(() => document.activeElement.id) === 'langTrigger',
      'Escape lo cierra y devuelve el foco');
 // Al quitar role="menu" del panel quedó huérfano el aria-haspopup del
-// disparador: seguía anunciando «tiene menú emergente» hacia un contenedor sin
+// disparador: seguía anunciando "tiene menú emergente" hacia un contenedor sin
 // semántica de menú, y el aria-label colgaba de un rol generic, que ARIA no
 // deja nombrar. Se mira el árbol que recibe un lector de pantalla, no el HTML.
 await page.click('#langTrigger');       // el árbol se mira con el panel abierto
@@ -730,13 +732,13 @@ const panelAcc = nodosAcc.find(n => n !== disparador && n.name?.value === nombre
 r.ok(!!disparador && propsDe(disparador).hasPopup === undefined,
      `el disparador no anuncia un menú emergente que no existe (hasPopup=${disparador ? propsDe(disparador).hasPopup ?? 'ninguno' : 'no encontrado'})`);
 r.ok(panelAcc?.role?.value === 'navigation',
-     `y el panel lleva un rol que ARIA deja nombrar (${panelAcc?.role?.value ?? 'no encontrado'} · "${panelAcc?.name?.value ?? ''}")`);
+     `y el panel lleva un rol que ARIA deja nombrar (${panelAcc?.role?.value ?? 'no encontrado'}, "${panelAcc?.name?.value ?? ''}")`);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(150);
 
 const enlacesIdioma = await page.$$eval('#langMenu [data-lang]', as => as.map(a => a.tagName));
 r.ok(enlacesIdioma.length === IDIOMAS_MENU && enlacesIdioma.every(t => t === 'A'),
-     `los idiomas son enlaces reales (funcionan sin JS)${enlacesIdioma.length !== IDIOMAS_MENU ? ` — ${enlacesIdioma.length} encontrados` : ''}`);
+     `los idiomas son enlaces reales (funcionan sin JS)${enlacesIdioma.length !== IDIOMAS_MENU ? `: ${enlacesIdioma.length} encontrados` : ''}`);
 
 await page.click('[data-tab-target="editor"]');
 await upload(page, 'edFileInput', 'f.png', foto, 'image/png');
@@ -768,11 +770,11 @@ const desbordes = await mp.evaluate(() => {
   const malos = [...new Set(visibles
     .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); })
     .map(el => el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]))];
-  // Si el barrido no llega a mirar nada, «no se sale nadie» no dice nada.
+  // Si el barrido no llega a mirar nada, "no se sale nadie" no dice nada.
   return { revisados: visibles.length, malos };
 });
 r.ok(desbordes.revisados >= TEXTOS_MINIMOS && desbordes.malos.length === 0,
-     `nada se sale del ancho (${desbordes.revisados} elementos)${desbordes.malos.length ? ' — ' + desbordes.malos : ''}`);
+     `nada se sale del ancho (${desbordes.revisados} elementos)${desbordes.malos.length ? ': ' + desbordes.malos : ''}`);
 await mp.click('[data-tab-target="editor"]');
 await upload(mp, 'edFileInput', 'f.png', foto, 'image/png');
 await mp.waitForTimeout(500);
@@ -780,7 +782,7 @@ await mp.click('#edCrop');
 await mp.waitForTimeout(900);
 const asasMovil = await cropHandlesReachable(mp);
 r.ok(asasMovil.total === ASAS && asasMovil.tapadas.length === 0,
-     `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ' — ' + asasMovil.tapadas : ''}`);
+     `el panel de recorte no tapa ninguna asa${asasMovil.tapadas.length ? ': ' + asasMovil.tapadas : ''}`);
 // En euskera las etiquetas son las más largas: a 360 px es donde se cortaban.
 await mp.setViewportSize({ width: 360, height: 800 });
 await mp.goto(`${base}/eu`, { waitUntil: 'load' });
@@ -788,8 +790,8 @@ await mp.waitForTimeout(300);
 const cortadasEu = await mp.$$eval('.tabs-nav__btn', bs => ({ n: bs.length,
   malas: bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()) }));
 r.ok(cortadasEu.n === TABS && cortadasEu.malas.length === 0,
-     `a 360 px las pestañas en euskera no se cortan${cortadasEu.n !== TABS ? ` — ${cortadasEu.n} pestañas` : ''}` +
-     `${cortadasEu.malas.length ? ' — ' + cortadasEu.malas : ''}`);
+     `a 360 px las pestañas en euskera no se cortan${cortadasEu.n !== TABS ? `: ${cortadasEu.n} pestañas` : ''}` +
+     `${cortadasEu.malas.length ? ': ' + cortadasEu.malas : ''}`);
 
 // Entre el móvil estrecho y la tableta hay una franja que nadie miraba: la
 // barra se aprieta por debajo de cierto ancho y, si el corte cae antes de que
@@ -818,14 +820,14 @@ for (const lang of LANGS) {
   await mp.evaluate(() => document.fonts.ready);
   const malos = await desbordaLaBarra(mp);
   r.ok(malos.length === 0,
-       `/${lang} · la barra de pestañas cabe de 430 px en adelante${malos.length ? ' — ' + malos.slice(0, 6) : ''}`);
+       `/${lang}: la barra de pestañas cabe de 430 px en adelante${malos.length ? ': ' + malos.slice(0, 6) : ''}`);
 }
 await mp.setViewportSize({ width: 360, height: 800 });
 r.ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)),
      'y la página sigue sin desplazarse en horizontal');
 
 // Las tarjetas del anti-duplicado recortan lo que se salga (overflow: hidden).
-// A 360 px la columna deja 107 px de texto, y en alemán «HERUNTERGELADEN» sola
+// A 360 px la columna deja 107 px de texto, y en alemán "HERUNTERGELADEN" sola
 // medía 119: la píldora salía cortada por la mitad, y con ella el peso del
 // fichero que se había añadido dentro. Se comprueba en los cinco idiomas y con
 // el estado más largo, que es el de después de descargar.
@@ -866,9 +868,9 @@ for (const lang of LANGS) {
     return { tarjetas: tarjetas.length, malos: [...new Set(malos)] };
   });
   r.ok(fuera.tarjetas === 2 && fuera.malos.length === 0,
-       `/${lang} · a 360 px nada se sale de la tarjeta` +
-       `${fuera.tarjetas !== 2 ? ` — ${fuera.tarjetas} tarjetas` : ''}` +
-       `${fuera.malos.length ? ' — ' + fuera.malos : ''}`);
+       `/${lang}: a 360 px nada se sale de la tarjeta` +
+       `${fuera.tarjetas !== 2 ? `: ${fuera.tarjetas} tarjetas` : ''}` +
+       `${fuera.malos.length ? ': ' + fuera.malos : ''}`);
 }
 await estrecho.close();
 
@@ -986,7 +988,7 @@ for (const f of FILTROS) {
                  Math.abs(nativo[f][2] - nativo.original[2]);
   const desvio = Math.max(...[0, 1, 2].map(i => Math.abs(nativo[f][i] - respaldo[f][i])));
   r.ok(cambia > 2 && desvio <= 4,
-       `«${f}» sin ctx.filter coincide con el nativo (desvío máximo ${desvio}/255)`);
+       `"${f}" sin ctx.filter coincide con el nativo (desvío máximo ${desvio}/255)`);
 }
 
 // El anti-duplicado también depende de ctx.filter para el color y la
@@ -1082,7 +1084,7 @@ for (const tab of ['antidup', 'editor', 'converter']) {
   const { revisados, fallos } = await contrastFailures(page);
   fallos.forEach(f => console.log('     ' + f));
   r.ok(revisados >= TEXTOS_MINIMOS && fallos.length === 0,
-       `pestaña ${tab} · todo el texto legible llega al mínimo (${revisados} textos)`);
+       `pestaña ${tab}: todo el texto legible llega al mínimo (${revisados} textos)`);
 }
 // El menú de idioma, con sus códigos de dos letras a 10 px.
 await page.click('#langTrigger');
@@ -1124,7 +1126,7 @@ await lento.close();
 
 /* ---------------- Cierre ---------------- */
 r.section('Consola y red');
-problemas.forEach(p => console.log('  · ' + p));
+problemas.forEach(p => console.log('  - ' + p));
 r.ok(problemas.length === 0, 'sin errores ni recursos que falten');
 
 await browser.close();

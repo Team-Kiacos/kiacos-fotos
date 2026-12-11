@@ -1,11 +1,11 @@
 /* ============================================================
-   Kiacos.fotos — critical CSS (inline-blocking)
-   Tema «Darkroom» · oscuro único.
+   Kiacos.fotos: CSS crítico (bloqueante, en línea)
+   Tema "Darkroom": oscuro único.
    Todo color/radio/duración sale de los tokens de abajo.
    Naranja de la casa #FF7A45. NUNCA #EC3013 (Nexo) ni #7C3AED (Central).
    ============================================================ */
 
-/* Archivo — servida desde el propio dominio. Es la única tipografía del tema y
+/* Archivo: servida desde el propio dominio. Es la única tipografía del tema y
    antes venía de fonts.googleapis.com: dos handshakes extra y un tercero en una
    página cuyo argumento es que no habla con nadie. Fichero variable 400–800,
    licencia SIL OFL 1.1 (fonts/OFL.txt). */
@@ -33,7 +33,7 @@
 }
 
 :root {
-  /* Fondos — de más hondo a más cercano */
+  /* Fondos: de más hondo a más cercano */
   --fk-void:      #141414; /* lienzo del editor, el punto más hondo */
   --fk-bg:        #1A1A1A; /* fondo de página */
   --fk-surface:   #242424; /* tarjetas, filas, chips */
@@ -49,7 +49,7 @@
   --fk-muted-2:   #7D7979; /* deshabilitado y decorativo: NO para texto que haya
                               que leer, no llega a 4,5:1 sobre --fk-surface */
 
-  /* Acento — naranja de la casa */
+  /* Acento: naranja de la casa */
   --fk-accent:      #FF7A45;
   --fk-accent-hover:#FF563C;
   --fk-accent-press:#DD2B0F;
@@ -73,15 +73,12 @@
   --fk-1: 4px;  --fk-2: 8px;  --fk-3: 12px; --fk-4: 16px;
   --fk-5: 20px; --fk-6: 26px; --fk-7: 40px; --fk-8: 64px;
 
-  /* Movimiento — una curva, tres duraciones */
+  /* Movimiento: una curva, tres duraciones */
   --fk-ease: cubic-bezier(.2, 1, .3, 1);
   --fk-fast: 180ms;  /* hover, tint, check */
   --fk-base: 320ms;  /* aparición de panel, apertura */
-  --fk-slow: 800ms;  /* entrada al hacer scroll */
-  --fk-stagger:     .08s; /* escalonado entre hermanos que entran */
-  --fk-stagger-check: .15s; /* escalonado de la lista de comprobación */
 
-  /* Elevación — única sombra permitida: lo que flota de verdad */
+  /* Elevación: única sombra permitida: lo que flota de verdad */
   --fk-float: 0 14px 40px rgba(0,0,0,.5);
 
   /* Tablero de transparencia del lienzo (nunca blanco/gris claro) */
@@ -109,7 +106,7 @@ body {
   min-height: 100vh;
 }
 
-/* Cortina de carga (anti-FOUC/CLS) — barra, nunca spinner */
+/* Cortina de carga (anti-FOUC/CLS): barra, nunca spinner */
 html.kf-loading body { visibility: hidden; }
 html.kf-loading::before {
   content: '';
@@ -183,14 +180,12 @@ html.kf-loading::after {
   gap: var(--fk-3);
 }
 
-/* Chip de vuelta a la marca — obligatorio en las tres pieles */
+/* Chip de vuelta a la marca: obligatorio en las tres pieles */
 .brand-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 600 10px/1 var(--fk-font);
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  font: 600 12px/1 var(--fk-font);
   color: var(--fk-muted);
   text-decoration: none;
   padding: 7px 11px;
@@ -209,13 +204,11 @@ html.kf-loading::after {
 }
 .brand-wordmark:hover { color: var(--fk-accent); }
 
-/* Badge de contorno — ancla del argumento de privacidad, siempre visible */
+/* Badge de contorno: ancla del argumento de privacidad, siempre visible */
 .fk-badge {
   display: inline-flex;
   align-items: center;
-  font: 600 10px/1 var(--fk-font);
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  font: 600 12px/1 var(--fk-font);
   color: var(--fk-accent);
   border: 1px solid var(--fk-accent);
   padding: 6px 9px;
@@ -223,30 +216,32 @@ html.kf-loading::after {
   white-space: nowrap;
 }
 
-/* ---------- Kicker · el sello del sistema ---------- */
+/* ---------- Kicker: la etiqueta pequeña encima de cada sección ---------- */
 .kicker {
-  font: 800 10px/1 var(--fk-font);
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  color: var(--fk-accent);
-  margin: 0 0 var(--fk-3);
+  font: 600 15px/1.2 var(--fk-font);
+  color: var(--fk-muted);
+  margin: 0 0 var(--fk-2);
 }
 
 /* ---------- Hero ---------- */
-.page-hero { margin: 0 0 var(--fk-7); }
+/* Una frase grande, centrada y que acaba en punto naranja: lo primero que se
+   lee es la promesa, no una etiqueta. */
+.page-hero { margin: var(--fk-6) auto var(--fk-6); text-align: center; }
 .page-hero__title {
-  font: 800 clamp(36px, 4.2vw, 58px)/0.95 var(--fk-font);
-  letter-spacing: -.04em;
+  font: 800 clamp(38px, 5.6vw, 72px)/0.95 var(--fk-font);
+  letter-spacing: -.045em;
   color: var(--fk-text);
-  margin: 0;
-  max-width: 16ch;
+  margin: 0 auto;
+  max-width: 17ch;
   text-wrap: balance;
 }
+.page-hero__title .punto { color: var(--fk-accent); }
 .page-hero__lead {
-  font: 400 16.5px/1.55 var(--fk-font);
+  font: 400 clamp(16px, 1.6vw, 19px)/1.5 var(--fk-font);
   color: var(--fk-muted);
-  margin: var(--fk-4) 0 0;
-  max-width: 58ch;
+  margin: var(--fk-5) auto 0;
+  max-width: 54ch;
+  text-wrap: balance;
 }
 
 /* ---------- Tabs ---------- */
@@ -265,7 +260,7 @@ html.kf-loading::after {
 .tabs-nav__btn {
   flex: 1 1 auto;
   /* Nunca por debajo del ancho de su texto: con min-width:0 las etiquetas
-     largas (el euskera «Bikoizte-kontrakoa») se cortaban a la mitad. Si los
+     largas (el euskera "Bikoizte-kontrakoa") se cortaban a la mitad. Si los
      tres no caben, la barra se desplaza en horizontal, que para eso tiene
      overflow-x: auto. */
   min-width: max-content;
@@ -273,9 +268,8 @@ html.kf-loading::after {
   background: transparent;
   border: 0;
   color: var(--fk-muted);
-  font: 600 11px/1 var(--fk-font);
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  font: 600 14px/1 var(--fk-font);
+  letter-spacing: -.01em;
   border-radius: var(--fk-r-pill);
   cursor: pointer;
   white-space: nowrap;
@@ -292,10 +286,10 @@ html.kf-loading::after {
    se apagaba justo antes de que sobrara sitio. Se deja margen hasta 520 px para
    la tipografía de reserva, que mide distinto mientras Archivo carga. */
 @media (max-width: 520px) {
-  .tabs-nav__btn { padding-left: var(--fk-3); padding-right: var(--fk-3); letter-spacing: .08em; }
+  .tabs-nav__btn { padding-left: var(--fk-3); padding-right: var(--fk-3); }
 }
 
-/* Paneles — siempre montados */
+/* Paneles: siempre montados */
 .tab-panel { display: none; }
 .tab-panel.is-active { display: block; }
 
@@ -309,10 +303,12 @@ html.kf-loading::after {
   border-radius: var(--fk-r-control);
   color: var(--fk-muted);
   font: 600 10px/1 var(--fk-font);
-  letter-spacing: .1em;
-  text-transform: uppercase;
   margin: var(--fk-6) 0;
 }
+/* Mientras un hueco no tenga su ID de AdSense no se pinta: una caja vacía con
+   "Espacio publicitario" hace que la página parezca a medio terminar. Al poner
+   `data-ad-slot` en el HTML la reserva vuelve sola, desde el primer pintado. */
+.ads-slot:not([data-ad-slot]) { display: none; }
 .ads-slot--banner { min-height: 100px; width: 100%; }
 @media (min-width: 768px) { .ads-slot--banner { min-height: 120px; } }
 .ads-slot--inline { min-height: 90px; width: 100%; }
@@ -323,13 +319,6 @@ html.kf-loading::after {
   outline-offset: 2px;
 }
 
-/* ---------- Entrada al hacer scroll ---------- */
-.fk-reveal {
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity var(--fk-slow) var(--fk-ease), transform var(--fk-slow) var(--fk-ease);
-}
-.fk-reveal.is-in { opacity: 1; transform: none; }
 
 /* ---------- Guardia de movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -337,5 +326,4 @@ html.kf-loading::after {
     animation: none !important;
     transition: none !important;
   }
-  .fk-reveal { opacity: 1; transform: none; }
 }

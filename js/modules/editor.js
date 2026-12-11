@@ -1,6 +1,7 @@
 /* ============================================================
-   editor.js — Intermediate photo editor with command-stack
-   undo/redo (anti-OOM), async replay (anti-freeze), rAF sliders.
+   editor.js: editor de fotos intermedio con deshacer y rehacer sobre una pila
+   de comandos (evita agotar la memoria), reproducción asíncrona (evita bloqueos)
+   y deslizadores sincronizados con requestAnimationFrame.
    ============================================================ */
 
 import {
@@ -14,14 +15,14 @@ import {
 const MAX_OPS = 30;
 
 const state = {
-  baseSource: null,       // ImageBitmap or HTMLImageElement (only one in memory)
+  baseSource: null,       // ImageBitmap o HTMLImageElement (solo uno en memoria)
   baseDispose: null,
   baseHorneada: false,    // el tope de la pila obligó a cocer algo en la base
   baseWidth: 0,
   baseHeight: 0,
   baseFile: null,
   ops: [],                // [{type, params}]
-  cursor: -1,             // active range = ops[0..cursor]
+  cursor: -1,             // rango activo = ops[0..cursor]
   textOverlays: [],       // {id, text, x, y, fontSize, color, font}
   activeFilter: 'original',
   color: { b: 0, c: 0, s: 0 },  // -100..+100
@@ -29,7 +30,7 @@ const state = {
   rafPending: false,
   pendingRender: false,   // llegó una petición mientras se renderizaba
   previewScale: 1,        // escala del lienzo en pantalla respecto al original
-  cropOverlay: { active: false, rect: null }, // rect in current canvas image coords {x,y,w,h}
+  cropOverlay: { active: false, rect: null }, // rectángulo en coordenadas de la imagen actual {x,y,w,h}
   cropEl: null,
   draggingText: null, // { id, pointerId }
   selectedText: null, // id del texto seleccionado (marco punteado, Supr lo borra)
@@ -69,7 +70,7 @@ export function initEditor() {
     exportQualityOut: document.getElementById('edExportQualityOut'),
     exportQualityRow: document.getElementById('edExportQualityRow'),
     btnExport: document.getElementById('edBtnExport'),
-    // crop modal
+    // ventana de recorte
     cropModal: document.getElementById('edCropModal'),
     cropTop: document.getElementById('edCropTop'),
     cropRight: document.getElementById('edCropRight'),
@@ -77,14 +78,14 @@ export function initEditor() {
     cropLeft: document.getElementById('edCropLeft'),
     btnCropApply: document.getElementById('edBtnCropApply'),
     btnCropCancel: document.getElementById('edBtnCropCancel'),
-    // resize modal
+    // ventana de redimensión
     resizeModal: document.getElementById('edResizeModal'),
     resizeW: document.getElementById('edResizeW'),
     resizeH: document.getElementById('edResizeH'),
     resizeLock: document.getElementById('edResizeLock'),
     btnResizeApply: document.getElementById('edBtnResizeApply'),
     btnResizeCancel: document.getElementById('edBtnResizeCancel'),
-    // text modal
+    // ventana de texto
     textModal: document.getElementById('edTextModal'),
     textInput: document.getElementById('edTextInput'),
     textSize: document.getElementById('edTextSize'),
@@ -159,8 +160,8 @@ function wirePaste() {
 
 async function loadFile(file) {
   if (!file) return;
-  if (!ACCEPTED_TYPES.has(file.type)) { toast(tx('warnFormat', 'Format not supported.'), 'warn'); return; }
-  if (file.size > MAX_BYTES) { toast(tx('warnSize', 'Too large.'), 'warn'); return; }
+  if (!ACCEPTED_TYPES.has(file.type)) { toast(tx('warnFormat', 'Formato no admitido.'), 'warn'); return; }
+  if (file.size > MAX_BYTES) { toast(tx('warnSize', 'Demasiado grande.'), 'warn'); return; }
   try {
     deactivateCropOverlay();
     disposeBase();
@@ -196,12 +197,12 @@ async function loadFile(file) {
     updateUi();
   } catch (err) {
     console.error(err);
-    toast(tx('errorLoadImage', 'Failed to load.'), 'error');
+    toast(tx('errorLoadImage', 'No se pudo cargar.'), 'error');
   }
 }
 
-/* Con imagen cargada la zona de arrastre se encoge a una barra de «cambiar
-   imagen»: en pantalla completa se comía la mitad del alto útil del lienzo. */
+/* Con imagen cargada la zona de arrastre se encoge a una barra de "cambiar
+   imagen": en pantalla completa se comía la mitad del alto útil del lienzo. */
 function setStageLoaded(loaded) {
   els.stage?.classList.toggle('has-image', loaded);
   if (!els.dropTitle) return;
@@ -311,7 +312,7 @@ function syncChips() {
 }
 
 /* Textos cuyo comando cae dentro del rango activo de la pila. Deshacer un
-   «añadir texto» lo saca de aquí sin tocar el objeto. */
+   "añadir texto" lo saca de aquí sin tocar el objeto. */
 function activeTextOverlays() {
   const ids = new Set(state.ops.slice(0, state.cursor + 1)
     .filter(o => o.type === 'text').map(o => o.params.id));
@@ -415,7 +416,7 @@ function syncStateFromOps() {
   if (state.selectedText && !activeTextOverlays().some(t => t.id === state.selectedText)) {
     state.selectedText = null;
   }
-  // Re-derive UI-displayable state (sliders, chips) from active ops.
+  // Recalcula desde las operaciones activas el estado que muestra la interfaz (deslizadores, chips).
   const active = state.ops.slice(0, state.cursor + 1);
   const lastColor = [...active].reverse().find(o => o.type === 'color');
   const lastFilter = [...active].reverse().find(o => o.type === 'filter');
@@ -490,7 +491,7 @@ function nudgeSelectedText(dx, dy) {
   scheduleRerender();
 }
 
-/* Un texto añadido solo se podía quitar con «Reiniciar», que además borraba
+/* Un texto añadido solo se podía quitar con "Reiniciar", que además borraba
    todas las demás operaciones. Ahora se selecciona con un clic y se borra. */
 function deleteSelectedText() {
   const id = state.selectedText;
@@ -523,7 +524,7 @@ function updateUi() {
   [els.sliderB, els.sliderC, els.sliderS].forEach(s => { s.disabled = !hasBase; });
 }
 
-/* ---------- Modals: crop, resize, text ---------- */
+/* ---------- Ventanas modales: recorte, redimensión, texto ---------- */
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), ' +
                   'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -607,7 +608,7 @@ function wireModals() {
       l = clamp(Number(els.cropLeft.value), 0, 49) / 100;
     }
     if (t + b >= 1 || l + r >= 1) {
-      toast(tx('warnCropInvalid', 'Crop values too large.'), 'warn');
+      toast(tx('warnCropInvalid', 'Los valores de recorte son demasiado grandes.'), 'warn');
       return;
     }
     closeModal(els.cropModal);
@@ -650,7 +651,7 @@ function wireModals() {
     state.textOverlays.push({
       id,
       text, fontSize, color,
-      x: 0.5, y: 0.5,  // normalized center
+      x: 0.5, y: 0.5,  // centro normalizado
       font,
     });
     state.selectedText = id;
@@ -678,7 +679,7 @@ function wireModals() {
   });
 }
 
-/* ---------- Export ---------- */
+/* ---------- Exportación ---------- */
 
 function wireExport() {
   els.exportQuality.addEventListener('input', () => {
@@ -711,10 +712,10 @@ async function exportImage() {
     const base = state.baseFile ? state.baseFile.name : 'kiacos-edit';
     downloadBlob(blob, swapExt(base, ext));
     // El peso importa: los marketplaces tienen límite de subida.
-    toast(`${tx('infoExported', 'Exported.')} · ${formatBytes(blob.size)}`, 'success');
+    toast(`${tx('infoExported', 'Exportado.')} ${formatBytes(blob.size)}`, 'success');
   } catch (err) {
     console.error(err);
-    toast(tx('errorExport', 'Export failed.'), 'error');
+    toast(tx('errorExport', 'No se pudo exportar.'), 'error');
   }
 }
 
@@ -730,7 +731,7 @@ function flattenOnWhite(srcCanvas) {
   return dst;
 }
 
-/* ---------- Render pipeline (async, micro-spinner, rAF yield) ---------- */
+/* ---------- Cadena de renderizado (asíncrona, micro indicador de carga, cede el turno con rAF) ---------- */
 
 function scheduleRerender() {
   if (state.rafPending) return;
@@ -794,7 +795,7 @@ async function renderToCanvas(scale = 1) {
   els.spinner.classList.add('is-visible');
 
   try {
-    // Start with base
+    // Se parte de la base
     const bw = Math.max(1, Math.round(state.baseWidth * scale));
     const bh = Math.max(1, Math.round(state.baseHeight * scale));
     let cur = document.createElement('canvas');
@@ -813,7 +814,7 @@ async function renderToCanvas(scale = 1) {
       if (i % 5 === 0) await new Promise(r => requestAnimationFrame(r));
     }
 
-    // Apply text overlays last
+    // Los textos se aplican al final
     const visibles = activeTextOverlays();
     if (visibles.length > 0) {
       // Este contexto viene de la última operación de la cadena: se parte de
@@ -1032,15 +1033,15 @@ function applyColor(srcCanvas, params) {
     const bAdj = params.b * 2.55;
     const cFactor = (259 * (params.c + 255)) / (255 * (259 - params.c));
     for (let i = 0; i < d.length; i += 4) {
-      // brightness
+      // brillo
       let R = d[i] + bAdj;
       let G = d[i + 1] + bAdj;
       let B = d[i + 2] + bAdj;
-      // contrast
+      // contraste
       R = cFactor * (R - 128) + 128;
       G = cFactor * (G - 128) + 128;
       B = cFactor * (B - 128) + 128;
-      // saturation
+      // saturación
       const grey = R * 0.299 + G * 0.587 + B * 0.114;
       R = grey + (R - grey) * s;
       G = grey + (G - grey) * s;
@@ -1055,7 +1056,7 @@ function applyColor(srcCanvas, params) {
 }
 
 function currentRenderDims() {
-  // Approximate current dims by replaying without expensive ops.
+  // Dimensiones actuales aproximadas: se reproduce sin las operaciones costosas.
   let w = state.baseWidth, h = state.baseHeight;
   const active = state.ops.slice(0, state.cursor + 1);
   for (const op of active) {
@@ -1073,7 +1074,7 @@ function currentRenderDims() {
 
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-/* ---------- Crop visual overlay ---------- */
+/* ---------- Recuadro visual de recorte ---------- */
 
 function ensureCropDom() {
   if (state.cropEl) return;
@@ -1222,7 +1223,7 @@ function attachCropDragHandlers(root) {
   });
 }
 
-/* ---------- Canvas pointer (text drag) ---------- */
+/* ---------- Puntero sobre el lienzo (arrastre de texto) ---------- */
 
 function wireCanvasPointerEvents() {
   let drag = null;

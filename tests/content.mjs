@@ -47,7 +47,7 @@ r.ok(conBarra.length === 0,
 const terceros = Object.entries(html)
   .filter(([, t]) => /(?:href|src)="https:\/\/fonts\.(?:googleapis|gstatic)\.com|url\(https:\/\/fonts\./.test(t))
   .map(([p]) => p);
-r.ok(terceros.length === 0, `nadie carga tipografías de terceros${terceros.length ? ' — ' + terceros : ''}`);
+r.ok(terceros.length === 0, `nadie carga tipografías de terceros${terceros.length ? ': ' + terceros : ''}`);
 
 /* ---------------- 1b. Etiquetas equilibradas ---------------- */
 r.section('Estructura del HTML');
@@ -72,12 +72,12 @@ function desequilibrios(t) {
 }
 for (const [page, t] of Object.entries(html)) {
   const fallos = desequilibrios(t);
-  r.ok(fallos.length === 0, `${page} · etiquetas equilibradas${fallos.length ? ' — ' + fallos.slice(0, 3) : ''}`);
+  r.ok(fallos.length === 0, `${page}: etiquetas equilibradas${fallos.length ? ': ' + fallos.slice(0, 3) : ''}`);
 }
 // Un único <main>, que es lo que ancla el resto del contenido.
 for (const [page, t] of Object.entries(html)) {
   if (page === 'index.html') continue;   // la raíz solo redirige
-  r.ok((t.match(/<main[\s>]/g) || []).length === 1, `${page} · tiene un solo <main>`);
+  r.ok((t.match(/<main[\s>]/g) || []).length === 1, `${page}: tiene un solo <main>`);
 }
 
 /* ---------------- 2. JSON-LD ---------------- */
@@ -93,8 +93,8 @@ for (const lang of LANGS) {
     try { const d = JSON.parse(b); if (d['@type'] === 'FAQPage') faq = d; }
     catch { valido = false; }
   }
-  r.ok(valido && bloques.length === 2, `/${lang} · los dos bloques JSON-LD son válidos`);
-  if (!faq) { r.ok(false, `/${lang} · falta el FAQPage`); continue; }
+  r.ok(valido && bloques.length === 2, `/${lang}: los dos bloques JSON-LD son válidos`);
+  if (!faq) { r.ok(false, `/${lang}: falta el FAQPage`); continue; }
 
   const seccion = t.match(/<section class="content-section faq[^"]*"[^>]*>([\s\S]*?)<\/section>/)[1];
   const visible = [...seccion.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>/g)]
@@ -103,7 +103,7 @@ for (const lang of LANGS) {
     !visible[i] || unescape(e.name) !== visible[i][0] ||
     unescape(e.acceptedAnswer.text) !== visible[i][1]);
   r.ok(desajustes.length === 0,
-       `/${lang} · el FAQPage coincide con la FAQ visible${desajustes.length ? ' — falla la ' + (faq.mainEntity.indexOf(desajustes[0]) + 1) + 'ª' : ''}`);
+       `/${lang}: el FAQPage coincide con la FAQ visible${desajustes.length ? ': falla la ' + (faq.mainEntity.indexOf(desajustes[0]) + 1) + 'ª' : ''}`);
 }
 
 /* ---------------- 3. Paridad entre idiomas ---------------- */
@@ -115,19 +115,19 @@ for (const lang of LANGS.slice(1)) {
   const faltan = [...ref].filter(x => !k.has(x));
   const sobran = [...k].filter(x => !ref.has(x));
   r.ok(faltan.length === 0 && sobran.length === 0,
-       `/${lang} · mismas cadenas que /es${faltan.length ? ' · faltan ' + faltan : ''}${sobran.length ? ' · sobran ' + sobran : ''}`);
+       `/${lang}: mismas cadenas que /es${faltan.length ? ': faltan ' + faltan : ''}${sobran.length ? '; sobran ' + sobran : ''}`);
 }
 const todosLosIds = (t) => [...t.matchAll(/\sid="([A-Za-z0-9_-]+)"/g)].map(m => m[1]);
 const ids = (t) => new Set(todosLosIds(t));
 for (const [page, t] of Object.entries(html)) {
   const lista = todosLosIds(t);
   const repes = [...new Set(lista.filter((x, i) => lista.indexOf(x) !== i))];
-  r.ok(repes.length === 0, `${page} · sin identificadores repetidos${repes.length ? ' — ' + repes : ''}`);
+  r.ok(repes.length === 0, `${page}: sin identificadores repetidos${repes.length ? ': ' + repes : ''}`);
 }
 const refIds = ids(html['es/index.html']);
 for (const lang of LANGS.slice(1)) {
   const d = [...refIds].filter(x => !ids(html[`${lang}/index.html`]).has(x));
-  r.ok(d.length === 0, `/${lang} · mismos identificadores que /es${d.length ? ' · faltan ' + d : ''}`);
+  r.ok(d.length === 0, `/${lang}: mismos identificadores que /es${d.length ? ': faltan ' + d : ''}`);
 }
 
 /* ---------------- 4. hreflang y canonical ---------------- */
@@ -148,8 +148,8 @@ for (const [page, t] of Object.entries(html)) {
                  sobran.length ? 'sobran ' + sobran : ''].filter(Boolean).join(', ');
   r.ok(!!canon && faltan.length === 0 && repetidos.length === 0 && sobran.length === 0 &&
        alts.some(m => m[1] === 'x-default'),
-       `${page} · canonical + hreflang a los cinco idiomas + x-default${queja ? ' — ' + queja : ''}`);
-  r.ok(alts.some(m => m[2] === canon), `${page} · el canonical aparece entre sus alternates`);
+       `${page}: canonical + hreflang a los cinco idiomas + x-default${queja ? ': ' + queja : ''}`);
+  r.ok(alts.some(m => m[2] === canon), `${page}: el canonical aparece entre sus alternates`);
 }
 
 /* ---------------- 5. Sitemap ---------------- */
@@ -162,19 +162,19 @@ for (const loc of locs) {
   if (!loc.startsWith(BASE)) { malas.push(loc); continue; }
   if (!(await resolves(loc.slice(BASE.length)))) malas.push(loc);
 }
-r.ok(malas.length === 0, `todas apuntan a una página real${malas.length ? ' — ' + malas : ''}`);
+r.ok(malas.length === 0, `todas apuntan a una página real${malas.length ? ': ' + malas : ''}`);
 const canonicos = new Set(Object.entries(html)
   .filter(([p]) => p !== 'index.html' && p !== '404.html')
   .map(([, t]) => t.match(/<link rel="canonical" href="([^"]+)"/)[1]));
 const ausentes = [...canonicos].filter(c => !locs.includes(c));
-r.ok(ausentes.length === 0, `ninguna página canónica se queda fuera${ausentes.length ? ' — ' + ausentes : ''}`);
+r.ok(ausentes.length === 0, `ninguna página canónica se queda fuera${ausentes.length ? ': ' + ausentes : ''}`);
 
 /* ---------------- 5b. Páginas legales ---------------- */
 r.section('Páginas legales');
 for (const [page, t] of Object.entries(html)) {
   if (!/\/(terminos|terms|conditions|agb|baldintzak|privacidad|privacy|confidentialite|datenschutz|pribatutasuna)\//.test(page)) continue;
   const lang = page.split('/')[0];
-  r.ok(t.includes(`og-image-${lang}.png`), `${page} · tarjeta social propia`);
+  r.ok(t.includes(`og-image-${lang}.png`), `${page}: tarjeta social propia`);
   // El selector de idioma es un <details>, sin JS: sus cinco enlaces tienen que
   // coincidir con los hreflang de la misma página.
   const menu = t.match(/<details class="menu">([\s\S]*?)<\/details>/)?.[1] || '';
@@ -182,11 +182,11 @@ for (const [page, t] of Object.entries(html)) {
   const alternates = [...t.matchAll(/<link rel="alternate" hreflang="(?!x-default)[a-z]+" href="https:\/\/fotos\.kiacos\.com([^"]+)"/g)]
     .map(m => m[1]);
   r.ok(enlaces.length === 5 && alternates.every(a => enlaces.includes(a)),
-       `${page} · el selector lleva a las cinco traducciones`);
-  r.ok((menu.match(/is-current/g) || []).length === 1, `${page} · marca el idioma actual`);
+       `${page}: el selector lleva a las cinco traducciones`);
+  r.ok((menu.match(/is-current/g) || []).length === 1, `${page}: marca el idioma actual`);
 }
 const p404 = html['404.html'];
-r.ok(LANGS.every(l => p404.includes(`href="/${l}"`)), '404.html · enlaza los cinco idiomas');
+r.ok(LANGS.every(l => p404.includes(`href="/${l}"`)), '404.html: enlaza los cinco idiomas');
 
 /* ---------------- 6. Metadatos sociales ---------------- */
 r.section('Metadatos sociales');
@@ -194,14 +194,14 @@ const faltanMeta = [];
 for (const lang of LANGS) {
   const t = html[`${lang}/index.html`];
   const og = t.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
-  r.ok(og === `${BASE}/og-image-${lang}.png`, `/${lang} · og:image propio (${og})`);
-  r.ok(await exists(`og-image-${lang}.png`), `/${lang} · el fichero existe`);
+  r.ok(og === `${BASE}/og-image-${lang}.png`, `/${lang}: og:image propio (${og})`);
+  r.ok(await exists(`og-image-${lang}.png`), `/${lang}: el fichero existe`);
   for (const p of ['og:site_name', 'og:image:width', 'og:image:alt', 'twitter:image:alt']) {
     if (!t.includes(`"${p}"`)) faltanMeta.push(`${lang}:${p}`);
   }
 }
 r.ok(faltanMeta.length === 0,
-     `og:site_name, dimensiones y textos alternativos presentes${faltanMeta.length ? ' — faltan ' + faltanMeta : ''}`);
+     `og:site_name, dimensiones y textos alternativos presentes${faltanMeta.length ? ': faltan ' + faltanMeta : ''}`);
 
 /* ---------------- 7. Despliegue ---------------- */
 r.section('Despliegue (_headers y .assetsignore)');
@@ -278,7 +278,7 @@ const cifras = [];
 const calidad = saca(antidupJs, /outMime === 'image\/png' \? undefined : ([\d.]+)/, 'calidad JPEG del anti-duplicado');
 if (calidad) cifras.push({ que: 'calidad JPEG del anti-duplicado', formas: comoSeEscribe(calidad[0]) });
 const recorte = saca(antidupJs, /opts\.crop \? rnd\(([\d.]+), ([\d.]+)\)/, 'recorte aleatorio');
-// Sin el signo de porcentaje: en euskera va delante del número («% 1-3»).
+// Sin el signo de porcentaje: en euskera va delante del número ("% 1-3").
 if (recorte) cifras.push({ que: 'recorte por borde',
   formas: [`${+recorte[0] * 100}-${+recorte[1] * 100}`] });
 const giro = saca(antidupJs, /opts\.rotateMin \? \(signed\(([\d.]+), ([\d.]+)\)/, 'rotación mínima');
@@ -294,13 +294,13 @@ const mpx = saca(canvasJs, /export const MAX_PIXELS = (\d+)_?(\d*)_?(\d*)/, 'top
 if (mpx) cifras.push({ que: 'tope de megapíxeles', formas: [String(mpx[0])] });
 // El lado máximo no se escribe en el HTML: el aviso lleva un %n que rellena el
 // código con MAX_SIDE_SAFE. Lo que hay que vigilar es que el hueco siga ahí, o
-// el usuario leería «reducida a px».
+// el usuario leería "reducida a px".
 const lado = saca(canvasJs, /export const MAX_SIDE_SAFE = (\d+)/, 'lado máximo seguro');
 const sinHueco = LANGS.filter(l => !/data-toast-info-downscaled="[^"]*%n[^"]*"/.test(html[`${l}/index.html`]));
 r.ok(!!lado && sinHueco.length === 0,
      `el aviso de reducción deja hueco para el lado máximo (${lado ? lado[0] : '?'} px)` +
-     `${sinHueco.length ? ' — sin %n en ' + sinHueco : ''}`);
-// Y el tope no reduce «el lado»: reduce el LADO MÁS LARGO, porque
+     `${sinHueco.length ? ': sin %n en ' + sinHueco : ''}`);
+// Y el tope no reduce "el lado": reduce el LADO MÁS LARGO, porque
 // computeSafeScale divide entre Math.max(ancho, alto). Decirlo a medias hace
 // esperar una foto cuadrada de 4000 × 4000.
 const porElLadoLargo = /MAX_SIDE_SAFE \/ Math\.max\(width, height\)/.test(canvasJs);
@@ -310,7 +310,7 @@ const calladas = LANGS.filter(l => {
   return !DICE_EL_LADO[l].test(aviso);
 });
 r.ok(porElLadoLargo && calladas.length === 0,
-     `y dice que la reducción va por el lado más largo${calladas.length ? ' — no lo dice ' + calladas : ''}`);
+     `y dice que la reducción va por el lado más largo${calladas.length ? ': no lo dice ' + calladas : ''}`);
 // El deslizador de calidad vive en el HTML, y los cinco idiomas comparten valores.
 const rango = html['es/index.html'].match(/id="edExportQuality" min="(\d+)" max="(\d+)" value="(\d+)"/);
 if (!rango) r.ok(false, 'no encuentro el deslizador de calidad en el HTML');
@@ -331,7 +331,7 @@ for (const lang of LANGS) {
   const t = normaliza(html[`${lang}/index.html`]);
   const ausentes = cifras.filter(c => !c.formas.some(f => t.includes(normaliza(f)))).map(c => `${c.que} (${c.formas[0]})`);
   r.ok(ausentes.length === 0,
-       `/${lang} · las cifras del texto son las del código${ausentes.length ? ' — no aparece ' + ausentes.join('; ') : ''}`);
+       `/${lang}: las cifras del texto son las del código${ausentes.length ? ': no aparece ' + ausentes.join('; ') : ''}`);
 }
 
 /* ---------------- Cierre ---------------- */

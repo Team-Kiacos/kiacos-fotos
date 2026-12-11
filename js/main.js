@@ -1,8 +1,8 @@
 /* ============================================================
-   main.js — Bootstrap, tab router, language switcher,
-   options head toggle, beforeunload guard.
-   Always uses absolute imports (/js/...).
-   Tema «Darkroom»: oscuro único, sin selector de tema.
+   main.js: arranque, enrutado de pestañas, selector de idioma,
+   plegado de la cabecera de opciones y aviso antes de salir.
+   Usa siempre importaciones absolutas (/js/...).
+   Tema "Darkroom": oscuro único, sin selector de tema.
    ============================================================ */
 
 import { initAds } from '/js/ads-loader.js';
@@ -130,25 +130,6 @@ function initRangeFill() {
   });
 }
 
-/* Entrada al hacer scroll: fadeUp al 15% visible, una sola vez. */
-function initReveal() {
-  const targets = document.querySelectorAll('.fk-reveal');
-  if (!targets.length) return;
-  if (!('IntersectionObserver' in window) ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    targets.forEach(el => el.classList.add('is-in'));
-    return;
-  }
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-in');
-      io.unobserve(entry.target);
-    });
-  }, { threshold: 0.15 });
-  targets.forEach(el => io.observe(el));
-}
-
 /* La cortina existe para que no se vea la página a medio vestir mientras
    base.css y components.css (precargados) terminan de aplicarse. Esperar a
    'load' la ataba además a las imágenes y a los anuncios, retrasando el primer
@@ -178,7 +159,6 @@ function init() {
   initConverter();
   initAds();
   initRangeFill();
-  initReveal();
   wireBeforeUnload();
   removeLoadingCurtain();
 }

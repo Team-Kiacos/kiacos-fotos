@@ -91,7 +91,7 @@ export const upload = (page, id, name, buffer, mimeType) =>
 
 /* Cuenta píxeles del lienzo del editor por color: sirve para afirmar que algo
    se ha dibujado o borrado sin depender del estado interno del módulo.
-   `bright` = texto blanco · `accent` = naranja del marco de selección. */
+   `bright` = texto blanco, `accent` = naranja del marco de selección. */
 const countPixels = (page, kind) => page.evaluate((k) => {
   const c = document.getElementById('edCanvas');
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -126,7 +126,7 @@ export const contrastFailures = (page) => page.evaluate(() => {
   const out = [];
   const vistos = new Set();
   // Se cuenta lo revisado: si el barrido no llega a mirar nada (la página no
-  // pintó, el filtro se pasó de listo) «cero infractores» no significa nada.
+  // pintó, el filtro se pasó de listo) "cero infractores" no significa nada.
   let revisados = 0;
   for (const el of document.querySelectorAll('body *')) {
     if (!el.offsetParent || exento(el)) continue;
@@ -147,7 +147,7 @@ export const contrastFailures = (page) => page.evaluate(() => {
     if (ratio < minimo && !vistos.has(clave)) {
       vistos.add(clave);
       out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${size}px ` +
-               `${ratio.toFixed(2)}:1 (mín. ${minimo}) — "${texto.slice(0, 40)}"`);
+               `${ratio.toFixed(2)}:1 (mín. ${minimo}): "${texto.slice(0, 40)}"`);
     }
   }
   return { revisados, fallos: out };
@@ -184,7 +184,7 @@ export function withFakeExif(jpeg) {
 export const tieneExif = (buf) => buf.includes(Buffer.from('Exif\0\0', 'latin1'));
 
 /* Decodifica dos imágenes en la página y devuelve qué fracción de píxeles
-   difiere y cuánto, para distinguir «cambió el hash» de «se ve distinta». */
+   difiere y cuánto, para distinguir "cambió el hash" de "se ve distinta". */
 export const compararPixeles = (page, a, b) => page.evaluate(async ([ba, bb]) => {
   const pintar = async (bytes, tipo) => {
     const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: tipo }));
@@ -196,8 +196,8 @@ export const compararPixeles = (page, a, b) => page.evaluate(async ([ba, bb]) =>
   const A = await pintar(ba, 'image/jpeg');
   const B = await pintar(bb, 'image/jpeg');
   // La salida sale recortada por los cuatro bordes: comparar (x,y) con (x,y)
-  // enfrenta trozos distintos de la foto y devuelve «difieren casi todos los
-  // píxeles» aunque no se haya tocado un solo color. El recorte es centrado y
+  // enfrenta trozos distintos de la foto y devuelve "difieren casi todos los
+  // píxeles" aunque no se haya tocado un solo color. El recorte es centrado y
   // sin reducción (las imágenes de prueba no llegan al límite), así que se
   // compensa desplazando la entrada media diferencia de tamaño.
   const ox = Math.round((A.width - B.width) / 2);
@@ -268,7 +268,7 @@ export function bandasTransparentes(dib, lado) {
   let abajo = 0, arriba = 0;
   while (abajo < lado && vacia(abajo)) abajo++;
   while (arriba < lado - abajo && vacia(lado - 1 - arriba)) arriba++;
-  return { arriba, abajo };  // «abajo» en el fichero = arriba en pantalla
+  return { arriba, abajo };  // "abajo" en el fichero = arriba en pantalla
 }
 
 /* Fracción del ancho que ocupa lo blanco (el texto sobreimpreso) dentro de una
@@ -333,7 +333,7 @@ export const textoCortado = (page) => page.evaluate(() => {
     if (!el.offsetParent) continue;
     const cs = getComputedStyle(el);
     if (!['hidden', 'clip'].includes(cs.overflowX) || cs.textOverflow === 'ellipsis') continue;
-    // El patrón «solo para lectores de pantalla» recorta a 1×1 a propósito.
+    // El patrón "solo para lectores de pantalla" recorta a 1×1 a propósito.
     if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
     if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
       out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ` +

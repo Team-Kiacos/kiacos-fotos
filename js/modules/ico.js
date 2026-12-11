@@ -1,7 +1,7 @@
 /* ============================================================
-   ico.js — Windows .ico encoder (multi-resolution).
-   BMP DIB for sizes <64, PNG for sizes >=64.
-   bytesInRes counts ONLY the payload (excludes 16-byte entry header).
+   ico.js: codificador de .ico de Windows (varias resoluciones).
+   BMP DIB para tamaños menores de 64 y PNG para 64 o más.
+   bytesInRes cuenta SOLO la carga útil (sin la cabecera de entrada de 16 bytes).
    ============================================================ */
 
 import { safeToBlob, canvasToPngBytes } from '/js/modules/canvas-utils.js';
@@ -12,7 +12,7 @@ function buildBmpDib(canvas) {
   const ctx = canvas.getContext('2d');
   const imgData = ctx.getImageData(0, 0, w, h).data;
 
-  // BITMAPINFOHEADER: 40 bytes. height is 2× because XOR mask + AND mask combined.
+  // BITMAPINFOHEADER: 40 bytes. La altura va doblada porque suma la máscara XOR y la AND.
   const headerSize = 40;
   const pixelSize = w * h * 4;
   const andMaskSize = ((w + 31) >> 5) * 4 * h;
@@ -24,28 +24,28 @@ function buildBmpDib(canvas) {
 
   view.setUint32(p, headerSize, true); p += 4;
   view.setInt32(p, w, true); p += 4;
-  view.setInt32(p, h * 2, true); p += 4;       // height doubled per ICO spec
-  view.setUint16(p, 1, true); p += 2;          // planes
-  view.setUint16(p, 32, true); p += 2;         // bitCount
-  view.setUint32(p, 0, true); p += 4;          // compression BI_RGB
-  view.setUint32(p, pixelSize, true); p += 4;  // imageSize
-  view.setUint32(p, 0, true); p += 4;          // xPels
-  view.setUint32(p, 0, true); p += 4;          // yPels
-  view.setUint32(p, 0, true); p += 4;          // clrUsed
-  view.setUint32(p, 0, true); p += 4;          // clrImportant
+  view.setInt32(p, h * 2, true); p += 4;       // altura doblada según la especificación ICO
+  view.setUint16(p, 1, true); p += 2;          // planos
+  view.setUint16(p, 32, true); p += 2;         // bits por píxel
+  view.setUint32(p, 0, true); p += 4;          // compresión BI_RGB
+  view.setUint32(p, pixelSize, true); p += 4;  // tamaño de imagen
+  view.setUint32(p, 0, true); p += 4;          // píxeles por metro en X
+  view.setUint32(p, 0, true); p += 4;          // píxeles por metro en Y
+  view.setUint32(p, 0, true); p += 4;          // colores usados
+  view.setUint32(p, 0, true); p += 4;          // colores importantes
 
-  // Pixel rows bottom-up, BGRA.
+  // Filas de píxeles de abajo arriba, en BGRA.
   for (let y = h - 1; y >= 0; y--) {
     for (let x = 0; x < w; x++) {
       const srcIdx = (y * w + x) * 4;
-      bytes[p++] = imgData[srcIdx + 2]; // B
-      bytes[p++] = imgData[srcIdx + 1]; // G
-      bytes[p++] = imgData[srcIdx + 0]; // R
-      bytes[p++] = imgData[srcIdx + 3]; // A
+      bytes[p++] = imgData[srcIdx + 2]; // B (azul)
+      bytes[p++] = imgData[srcIdx + 1]; // G (verde)
+      bytes[p++] = imgData[srcIdx + 0]; // R (rojo)
+      bytes[p++] = imgData[srcIdx + 3]; // A (alfa)
     }
   }
-  // AND mask: zeros (alpha already in pixel data).
-  // p is already advanced past pixel data; AND mask is implicit zeroes (Uint8Array init).
+  // Máscara AND: ceros (el alfa ya va en los píxeles).
+  // p ya está más allá de los píxeles; la máscara AND queda a cero por la inicialización del Uint8Array.
 
   return bytes;
 }
@@ -55,9 +55,9 @@ async function buildPngPayload(canvas) {
 }
 
 /**
- * Encode an ImageBitmap or HTMLImageElement source as ICO with the requested sizes.
+ * Codifica un ImageBitmap o HTMLImageElement como ICO con los tamaños pedidos.
  * @param {ImageBitmap | HTMLImageElement} source
- * @param {number[]} sizes - subset of [16, 32, 48, 64, 256]
+ * @param {number[]} sizes - subconjunto de [16, 32, 48, 64, 256]
  * @returns {Promise<Blob>}
  */
 export async function encodeIco(source, sizes) {
@@ -91,24 +91,24 @@ export async function encodeIco(source, sizes) {
   const bytes = new Uint8Array(buf);
 
   // ICONDIR (6 bytes)
-  view.setUint16(0, 0, true);              // reserved
-  view.setUint16(2, 1, true);              // type 1 = ICO
-  view.setUint16(4, entries.length, true); // count
+  view.setUint16(0, 0, true);              // reservado
+  view.setUint16(2, 1, true);              // tipo 1 = ICO
+  view.setUint16(4, entries.length, true); // número de imágenes
 
-  // ICONDIRENTRY × N (16 bytes each)
+  // ICONDIRENTRY × N (16 bytes cada una)
   let offset = headerSize;
   for (let i = 0; i < entries.length; i++) {
     const e = entries[i];
-    const dim = e.size === 256 ? 0 : e.size; // 256 stored as 0 per spec
+    const dim = e.size === 256 ? 0 : e.size; // el 256 se guarda como 0 según la especificación
     const ep = 6 + i * 16;
-    view.setUint8(ep + 0, dim);                       // width
-    view.setUint8(ep + 1, dim);                       // height
-    view.setUint8(ep + 2, 0);                         // colorCount
-    view.setUint8(ep + 3, 0);                         // reserved
-    view.setUint16(ep + 4, 1, true);                  // planes
-    view.setUint16(ep + 6, 32, true);                 // bitCount
-    view.setUint32(ep + 8, e.payload.byteLength, true);   // bytesInRes (PAYLOAD ONLY)
-    view.setUint32(ep + 12, offset, true);            // imageOffset
+    view.setUint8(ep + 0, dim);                       // ancho
+    view.setUint8(ep + 1, dim);                       // alto
+    view.setUint8(ep + 2, 0);                         // número de colores
+    view.setUint8(ep + 3, 0);                         // reservado
+    view.setUint16(ep + 4, 1, true);                  // planos
+    view.setUint16(ep + 6, 32, true);                 // bits por píxel
+    view.setUint32(ep + 8, e.payload.byteLength, true);   // bytesInRes (SOLO LA CARGA ÚTIL)
+    view.setUint32(ep + 12, offset, true);            // desplazamiento de la imagen
     bytes.set(e.payload, offset);
     offset += e.payload.byteLength;
   }

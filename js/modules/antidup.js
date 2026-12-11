@@ -1,6 +1,6 @@
 /* ============================================================
-   antidup.js — anti-duplicate pipeline (EXIF wipe + pixel jitter).
-   Ported from original Kiacos-fotos/index.html single-file.
+   antidup.js: cadena anti-duplicado (borrado de EXIF y variación de píxeles).
+   Portado del Kiacos-fotos original, que era un único index.html.
    ============================================================ */
 
 import {
@@ -8,6 +8,7 @@ import {
   SUPPORTS_FILTER, loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
   toast, tx, uid, rnd, randInt, signed, escHtml, swapExt, uniqueName, reserveName, formatBytes, imagesFromPaste,
+  mostrarCola,
 } from '/js/modules/canvas-utils.js';
 
 const state = {
@@ -19,7 +20,7 @@ const state = {
 const fill = (tmpl, n) => String(tmpl).replace('%n', String(n));
 
 /* Elige la variante singular cuando hay exactamente uno. El HTML trae la pareja
-   («…-n» / «…-one») por idioma; sin esto salía «1 imagen(es)». */
+   ("…-n" / "…-one") por idioma; sin esto salía "1 imagen(es)". */
 function countLabel(pluralKey, oneKey, n, fallback) {
   const ds = document.body.dataset;
   const tmpl = (n === 1 && ds[oneKey]) || ds[pluralKey] || fallback;
@@ -35,13 +36,13 @@ export function initAntidup() {
     optionsHead: document.getElementById('adOptionsHead'),
     optionsBody: document.getElementById('adOptionsBody'),
     optionsChevron: document.getElementById('adOptionsChevron'),
-    // essentials
+    // opciones básicas
     optExif: document.getElementById('adOptExif'),
     optRename: document.getElementById('adOptRename'),
     optCrop: document.getElementById('adOptCrop'),
     optColor: document.getElementById('adOptColor'),
     optNoise: document.getElementById('adOptNoise'),
-    // advanced
+    // opciones avanzadas
     optMirror: document.getElementById('adOptMirror'),
     optRotateMin: document.getElementById('adOptRotateMin'),
     optTemp: document.getElementById('adOptTemp'),
@@ -62,6 +63,7 @@ export function initAntidup() {
   wireOptions();
   wireButtons();
   updateCta();
+  mostrarCola(els.dropzone, els.gridCard, 0);
 }
 
 function wireDropzone() {
@@ -143,6 +145,7 @@ function wireButtons() {
 function addFiles(files) {
   if (state.isProcessing) { toast(tx('warnProcessing', 'Procesando, espera.'), 'warn'); return; }
   let added = 0, rejectedType = 0, rejectedSize = 0;
+  const nuevas = new Set();
   for (const file of files) {
     if (!ACCEPTED_TYPES.has(file.type)) { rejectedType++; continue; }
     if (file.size > MAX_BYTES) { rejectedSize++; continue; }
@@ -156,17 +159,22 @@ function addFiles(files) {
       outName: null,
       tileEl: null,
     });
+    nuevas.add(state.queue[state.queue.length - 1].id);
     added++;
   }
   if (rejectedType) toast(tx('warnFormat', `${rejectedType} formato no soportado.`), 'warn');
   if (rejectedSize) toast(tx('warnSize', `${rejectedSize} > 100 MB.`), 'warn');
-  if (added) renderGrid();
+  if (added) {
+    renderGrid();
+    mostrarCola(els.dropzone, els.gridCard, state.queue.length, nuevas);
+  }
 }
 
 function renderGrid() {
   if (state.queue.length === 0) {
     els.gridCard.style.display = 'none';
     els.imgGrid.innerHTML = '';
+    mostrarCola(els.dropzone, els.gridCard, 0);
     updateCta();
     return;
   }
@@ -179,7 +187,7 @@ function renderGrid() {
     tile.className = 'tile';
     tile.dataset.id = item.id;
     // En modo individual la miniatura se libera en cuanto se descarga: sin este
-    // guardia el src quedaría en «null» y el navegador pediría esa ruta.
+    // guardia el src quedaría en "null" y el navegador pediría esa ruta.
     const thumb = item.thumbUrl
       ? `<img alt="" loading="lazy" decoding="async" src="${escHtml(item.thumbUrl)}" />`
       : '';
@@ -190,7 +198,7 @@ function renderGrid() {
         <p class="tile__name" title="${escHtml(item.name)}">${escHtml(item.name)}</p>
         <span class="tile__status status--${estado.clase}">${escHtml(estado.texto)}</span>
         <div class="tile__bar"><div class="tile__bar-fill" style="width:${estado.pct}%"></div></div>
-        <button class="tile__dl" type="button"${item.outBlob ? '' : ' disabled'} aria-label="${escHtml(tx('btnDownload', 'Download'))} — ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Download'))}</button>
+        <button class="tile__dl" type="button"${item.outBlob ? '' : ' disabled'} aria-label="${escHtml(tx('btnDownload', 'Descargar'))}: ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Descargar'))}</button>
       </div>
     `;
     if (item.status === 'done') tile.classList.add('is-done');
@@ -203,15 +211,15 @@ function renderGrid() {
 }
 
 /* Estado que le toca a una miniatura al repintar la rejilla. Antes se repintaban
-   todas como «Pendiente», así que añadir un fichero a la cola borraba de la
+   todas como "Pendiente", así que añadir un fichero a la cola borraba de la
    vista el resultado de los que ya estaban hechos. */
 function tileState(item) {
-  const peso = item.outSize ? ` · ${formatBytes(item.outSize)}` : '';
+  const peso = item.outSize ? `, ${formatBytes(item.outSize)}` : '';
   if (item.status === 'done' && item.downloaded)
     return { clase: 'done', texto: tx('statusDownloaded', 'Descargado') + peso, pct: 100 };
-  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Done') + peso, pct: 100 };
+  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Listo') + peso, pct: 100 };
   if (item.status === 'error') return { clase: 'error', texto: tx('statusError', 'Error'), pct: 100 };
-  return { clase: 'pending', texto: tx('statusPending', 'Pending'), pct: 0 };
+  return { clase: 'pending', texto: tx('statusPending', 'Pendiente'), pct: 0 };
 }
 
 function setTileStatus(item, status, label, pct) {
@@ -257,7 +265,7 @@ async function runPipeline(dlMode) {
   const streamMode = dlMode === 'individual' || state.queue.length > STREAM_THRESHOLD;
 
   // Solo los que se van a SALTAR siguen ocupando su nombre; sembrar los que se
-  // van a rehacer los hacía colisionar consigo mismos y salir como «-2».
+  // van a rehacer los hacía colisionar consigo mismos y salir como "-2".
   const usedNames = new Set(
     state.queue
       .filter(it => it.outName && it.status === 'done' && !streamMode && it.outBlob && it.outSig === firma)
@@ -271,7 +279,7 @@ async function runPipeline(dlMode) {
     const item = state.queue[i];
     if (item.status === 'done' && !streamMode && item.outBlob && item.outSig === firma) { okCount++; continue; }
 
-    setTileStatus(item, 'processing', tx('statusProcessing', 'Processing…'), 5);
+    setTileStatus(item, 'processing', tx('statusProcessing', 'Procesando…'), 5);
     try {
       await new Promise(res => requestAnimationFrame(res));
       const { blob, outName } = await processFile(item.file, opts, usedNames);
@@ -296,7 +304,7 @@ async function runPipeline(dlMode) {
       console.error('antidup error', item.name, err);
       item.status = 'error';
       setTileStatus(item, 'error', tx('statusError', 'Error'), 100);
-      toast(`${tx('errorProcessing', 'Cannot process')} "${item.name}".`, 'error');
+      toast(`${tx('errorProcessing', 'No se puede procesar')} "${item.name}".`, 'error');
     }
     els.globalProgressBar.style.width = `${Math.round(((i + 1) / state.queue.length) * 100)}%`;
   }
@@ -304,9 +312,9 @@ async function runPipeline(dlMode) {
   if (!streamMode && okCount > 0) {
     if (dlMode === 'zip') {
       const ok = await tryZipDownload();
-      if (!ok) toast(tx('warnZipUnavailable', 'ZIP unavailable. Use per-tile buttons.'), 'warn');
+      if (!ok) toast(tx('warnZipUnavailable', 'ZIP no disponible. Usa los botones de cada miniatura.'), 'warn');
     } else {
-      toast(tx('infoIndividual', 'Click Download on each tile.'), 'info');
+      toast(tx('infoIndividual', 'Pulsa Descargar en cada miniatura.'), 'info');
     }
   } else if (streamMode && okCount > 0) {
     toast(countLabel('toastInfoStreamDone', 'toastInfoStreamDoneOne', okCount,
@@ -325,13 +333,13 @@ async function runPipeline(dlMode) {
 
 function readOpts() {
   return {
-    // essentials
+    // opciones básicas
     exif: !!els.optExif?.checked,
     rename: !!els.optRename?.checked,
     crop: !!els.optCrop?.checked,
     color: !!els.optColor?.checked,
     noise: !!els.optNoise?.checked,
-    // advanced
+    // opciones avanzadas
     mirror: !!els.optMirror?.checked,
     rotateMin: !!els.optRotateMin?.checked,
     temp: !!els.optTemp?.checked,
@@ -341,13 +349,13 @@ function readOpts() {
 }
 
 async function processFile(file, opts, usedNames) {
-  // ----- Stage 1: Decode -----
+  // ----- Fase 1: decodificar -----
   const src = await loadImageSource(file);
   const { width: iw, height: ih } = src;
   const scale = computeSafeScale(iw, ih);
   if (scale < 1) state.reducidas = true;
 
-  // ----- Stage 3: Geometry (crop + rotation + mirror) -----
+  // ----- Fase 3: geometría (recorte, rotación y espejo) -----
   const cropPct = opts.crop ? rnd(0.01, 0.03) : 0;
   const sx = Math.round(iw * cropPct);
   const sy = Math.round(ih * cropPct);
@@ -358,7 +366,7 @@ async function processFile(file, opts, usedNames) {
 
   // El formato de salida se decide antes de pintar: si va a ser JPEG hay que
   // rellenar el fondo, porque JPEG no tiene canal alfa y lo transparente
-  // saldría negro. Sin «cambio de formato» se conserva el del original.
+  // saldría negro. Sin "cambio de formato" se conserva el del original.
   const inputMime = ACCEPTED_TYPES.has(file.type) ? file.type : 'image/jpeg';
   let outMime, outExt;
   if (opts.formatSwap) {
@@ -393,16 +401,16 @@ async function processFile(file, opts, usedNames) {
   ctx.restore();
   src.dispose();
 
-  // ----- Stage 4: Color (jitter + temperature) -----
+  // ----- Fase 4: color (variación y temperatura) -----
   if (opts.color) canvas = applyJitter(canvas);
   if (opts.temp) canvas = applyTemperature(canvas);
 
-  // ----- Stage 5: Noise -----
+  // ----- Fase 5: ruido -----
   if (opts.noise) canvas = injectNoise(canvas);
 
-  // ----- Stage 2 + 6: Normalize (EXIF/ICC) + Encode -----
-  // Note: canvas.toBlob always strips EXIF and ICC profile, so opts.exif / opts.icc
-  // are effectively guaranteed by re-encode. We re-encode unconditionally.
+  // ----- Fases 2 y 6: normalizar (EXIF/ICC) y codificar -----
+  // Nota: canvas.toBlob siempre elimina EXIF y el perfil ICC, así que opts.exif y opts.icc
+  // quedan garantizados al recodificar. Se recodifica siempre.
   const quality = outMime === 'image/png' ? undefined : 0.94;
   const blob = await safeToBlob(canvas, outMime, quality);
   const outName = opts.rename ? uniqueName(usedNames, outExt)
@@ -431,7 +439,7 @@ function applyJitter(srcCanvas) {
     ctx.drawImage(srcCanvas, 0, 0);
     return dst;
   }
-  // Safari fallback: pixel pass
+  // Alternativa para Safari: pasada píxel a píxel
   ctx.drawImage(srcCanvas, 0, 0);
   try {
     const id = ctx.getImageData(0, 0, w, h);
@@ -495,12 +503,12 @@ function injectNoise(srcCanvas) {
     const d = id.data;
     for (let i = 0; i < d.length; i += 4) {
       // `| 0` trunca hacia cero: rnd(-3,3) nunca daba ±3, se quedaba en ±2, y la
-      // interfaz promete «±3 RGB».
+      // interfaz promete "±3 RGB".
       const n = Math.round(rnd(-3, 3));
       d[i]     = Math.max(0, Math.min(255, d[i]     + n));
       d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
       d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
-      // alpha untouched
+      // el alfa no se toca
     }
     ctx.putImageData(id, 0, 0);
   } catch {}
@@ -524,7 +532,7 @@ async function tryZipDownload() {
   });
   const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   downloadBlob(blob, `kiacos-fotos_${ts}.zip`);
-  toast(`${tx('infoZipDone', 'ZIP downloaded:')} ${okItems.length}`, 'success');
+  toast(`${tx('infoZipDone', 'ZIP descargado:')} ${okItems.length}`, 'success');
   return true;
 }
 

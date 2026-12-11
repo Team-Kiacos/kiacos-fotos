@@ -1,5 +1,5 @@
 /* ============================================================
-   canvas-utils.js — shared image / canvas helpers.
+   canvas-utils.js: utilidades compartidas de imagen y lienzo.
    ============================================================ */
 
 export const MAX_BYTES = 100 * 1024 * 1024;
@@ -31,8 +31,8 @@ export function escHtml(s) {
 }
 
 /**
- * Load a File as ImageBitmap (preferred) or HTMLImageElement (fallback).
- * Returns {source, width, height, dispose()} — caller MUST call dispose to free memory.
+ * Carga un File como ImageBitmap (lo preferido) o HTMLImageElement (alternativa).
+ * Devuelve {source, width, height, dispose()}. Quien lo llame DEBE llamar a dispose para liberar memoria.
  */
 export async function loadImageSource(file) {
   let bitmap = null;
@@ -63,7 +63,7 @@ export async function loadImageSource(file) {
 }
 
 /**
- * Compute downscale factor if image exceeds MAX_PIXELS (Safari iOS RAM guard).
+ * Calcula el factor de reducción si la imagen supera MAX_PIXELS (protege la RAM de Safari en iOS).
  */
 export function computeSafeScale(width, height) {
   if (width * height <= MAX_PIXELS) return 1;
@@ -71,7 +71,7 @@ export function computeSafeScale(width, height) {
 }
 
 /**
- * canvas.toBlob wrapped in a Promise.
+ * canvas.toBlob envuelto en una Promise.
  */
 export function safeToBlob(canvas, mime, quality) {
   return new Promise((resolve, reject) => {
@@ -80,7 +80,7 @@ export function safeToBlob(canvas, mime, quality) {
 }
 
 /**
- * Get raw PNG bytes from a canvas (Uint8Array). Used by ICO encoder.
+ * Obtiene los bytes PNG en bruto de un lienzo (Uint8Array). Lo usa el codificador de ICO.
  */
 export async function canvasToPngBytes(canvas) {
   const blob = await safeToBlob(canvas, 'image/png');
@@ -89,7 +89,7 @@ export async function canvasToPngBytes(canvas) {
 }
 
 /**
- * Download a Blob with a given filename.
+ * Descarga un Blob con el nombre de fichero indicado.
  */
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -104,7 +104,7 @@ export function downloadBlob(blob, filename) {
 
 /**
  * Carga JSZip bajo demanda desde js/vendor/ (5 s de tope). No es un CDN: el
- * fichero es propio, para no llamar a terceros al pulsar «descargar ZIP».
+ * fichero es propio, para no llamar a terceros al pulsar "descargar ZIP".
  */
 let jszipPromise = null;
 export function loadJSZip() {
@@ -142,8 +142,8 @@ export function loadJSZip() {
 }
 
 /**
- * Read text from <body data-*> attribute (replacement for i18n.js).
- * key 'success' → reads data-toast-success
+ * Lee texto de un atributo data-* de <body> (sustituye a i18n.js).
+ * La clave 'success' lee data-toast-success
  */
 export function tx(key, fallback = '') {
   const ds = document.body.dataset;
@@ -152,7 +152,7 @@ export function tx(key, fallback = '') {
 }
 
 /**
- * Toast helper. Reads container #toastStack.
+ * Ayuda para los avisos (toasts). Usa el contenedor #toastStack.
  */
 export function toast(msg, type = 'info', ttl = 4500) {
   const stack = document.getElementById('toastStack');
@@ -207,7 +207,7 @@ export function formatBytes(bytes) {
 }
 
 /**
- * Swap or append extension on a filename.
+ * Cambia o añade la extensión de un nombre de fichero.
  */
 export function swapExt(name, newExt) {
   const base = name.replace(/\.[a-z0-9]+$/i, '');
@@ -232,11 +232,43 @@ export function reserveName(used, name) {
 }
 
 /**
- * Generate unique random filename img_XXXXX.ext.
+ * Genera un nombre aleatorio único del tipo img_XXXXX.ext.
  */
 export function uniqueName(used, ext = 'jpg') {
   let n;
   do { n = `img_${randInt(10000, 99999)}.${ext}`; } while (used.has(n));
   used.add(n);
   return n;
+}
+
+/**
+ * Lo que se ve al cargar fotos en el anti-duplicado y en el conversor.
+ *
+ * Antes la cola aparecía muy por debajo de la zona de arrastre y en pantalla no
+ * cambiaba nada: parecía que la foto no había entrado. Ahora la zona se encoge a
+ * una franja, las miniaturas nuevas entran con un pequeño fundido y, si la cola
+ * queda fuera de la vista, la página baja hasta ella.
+ *
+ * @param {HTMLElement} dropzone  zona de arrastre de la herramienta
+ * @param {HTMLElement} gridCard  tarjeta de la cola
+ * @param {number} total          fotos en cola después de añadir
+ * @param {Set<string>} nuevas    id de las que acaban de entrar
+ */
+export function mostrarCola(dropzone, gridCard, total, nuevas = new Set()) {
+  dropzone.classList.toggle('is-compact', total > 0);
+  const fila = gridCard.nextElementSibling;
+  if (fila && fila.classList.contains('cta-row')) fila.hidden = total === 0;
+  if (!total || !nuevas.size) return;
+
+  for (const id of nuevas) {
+    const tile = gridCard.querySelector(`.tile[data-id="${CSS.escape(id)}"]`);
+    if (tile) tile.classList.add('is-new');
+  }
+  const caja = gridCard.getBoundingClientRect();
+  const alto = window.innerHeight || document.documentElement.clientHeight;
+  // Basta con que asome la primera fila de miniaturas; si ya se ve, no se mueve nada.
+  if (caja.top < 0 || caja.top > alto - 160) {
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    gridCard.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+  }
 }

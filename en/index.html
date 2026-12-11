@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#1A1A1A" />
 
-<title>Kiacos.fotos — Free photo editor, converter and EXIF cleaner</title>
+<title>Kiacos.fotos: Free photo editor, converter and EXIF cleaner</title>
 <meta name="description" content="Online photo editor, JPG/PNG/WebP/ICO converter and EXIF cleaner for reselling on Vinted, Wallapop and eBay. No signup. 100% local in your browser." />
 
 <link rel="canonical" href="https://fotos.kiacos.com/en" />
@@ -19,13 +19,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Kiacos.fotos" />
 <meta property="og:url" content="https://fotos.kiacos.com/en" />
-<meta property="og:title" content="Kiacos.fotos — Photo editor, converter and EXIF cleaner" />
+<meta property="og:title" content="Kiacos.fotos: Photo editor, converter and EXIF cleaner" />
 <meta property="og:description" content="Online photo editor + JPG/PNG/WebP/ICO converter + duplicate-buster. 100% local." />
 <meta property="og:image" content="https://fotos.kiacos.com/og-image-en.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Kiacos.fotos — photo editor, converter and EXIF cleaner, 100% local in the browser." />
+<meta property="og:image:alt" content="Kiacos.fotos: photo editor, converter and EXIF cleaner, 100% local in the browser." />
 <meta property="og:locale" content="en_US" />
 <meta property="og:locale:alternate" content="es_ES" />
 <meta property="og:locale:alternate" content="fr_FR" />
@@ -33,27 +33,24 @@
 <meta property="og:locale:alternate" content="eu_ES" />
 
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Kiacos.fotos — Editor + Converter + Duplicate-buster" />
+<meta name="twitter:title" content="Kiacos.fotos: Editor + Converter + Duplicate-buster" />
 <meta name="twitter:description" content="Edit photos, convert formats and clean EXIF in your browser. 100% free and private." />
 <meta name="twitter:image" content="https://fotos.kiacos.com/og-image-en.png" />
-<meta name="twitter:image:alt" content="Kiacos.fotos — photo editor, converter and EXIF cleaner, 100% local in the browser." />
+<meta name="twitter:image:alt" content="Kiacos.fotos: photo editor, converter and EXIF cleaner, 100% local in the browser." />
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/manifest.webmanifest" />
 
-
-
 <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-latin.woff2" crossorigin />
 <link rel="stylesheet" href="/css/critical.css" />
 <link rel="preload" as="style" href="/css/base.css" onload="this.onload=null;this.rel='stylesheet'" />
 <link rel="preload" as="style" href="/css/components.css" onload="this.onload=null;this.rel='stylesheet'" />
-<noscript><link rel="stylesheet" href="/css/base.css" /><link rel="stylesheet" href="/css/components.css" /><style>.fk-reveal{opacity:1;transform:none}html.kf-loading body{visibility:visible}html.kf-loading::before,html.kf-loading::after{display:none}</style></noscript>
+<noscript><link rel="stylesheet" href="/css/base.css" /><link rel="stylesheet" href="/css/components.css" /><style>html.kf-loading body{visibility:visible}html.kf-loading::before,html.kf-loading::after{display:none}</style></noscript>
 <!-- Red de seguridad: si /js/main.js no llega a ejecutarse, la cortina
      se levanta igual y al menos se lee el contenido. -->
 <script>setTimeout(function(){document.documentElement.classList.remove('kf-loading')},2500)</script>
-
 
 <script type="application/ld+json">
 {
@@ -76,7 +73,7 @@
   "mainEntity":[
     {"@type":"Question","name":"Do my photos get uploaded to any server?","acceptedAnswer":{"@type":"Answer","text":"No. Processing happens entirely in your browser via the HTML5 Canvas API. Kiacos.fotos has no backend that receives images and no telemetry: not a single byte leaves your device, whether you're editing, converting formats, or applying the duplicate-buster."}},
     {"@type":"Question","name":"Why do I need to modify photos before re-uploading them to Vinted, Wallapop or eBay?","acceptedAnswer":{"@type":"Answer","text":"Those platforms compute a digital fingerprint (hash) of every image and compare it with the ones they already have indexed. If you re-publish the same photo, they flag it as a duplicate, hide your listing, or restrict the account. Kiacos.fotos applies a 1–3% crop per edge, a 0.2–0.5° rotation, minimal brightness tweaks, and strips EXIF metadata: changes invisible to the eye, but enough to alter the hash."}},
-    {"@type":"Question","name":"What is the ICO format for and why does it include several resolutions?","acceptedAnswer":{"@type":"Answer","text":"An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16·32·48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target."}},
+    {"@type":"Question","name":"What is the ICO format for and why does it include several resolutions?","acceptedAnswer":{"@type":"Answer","text":"An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16, 32 and 48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target."}},
     {"@type":"Question","name":"Does it preserve the original quality of my photos?","acceptedAnswer":{"@type":"Answer","text":"Yes. The anti-duplicate re-encodes to JPEG at 0.94 quality, practically indistinguishable from the original by eye. In the editor and the converter you pick it yourself, with a slider from 0.60 to 1.00 that starts at 0.92, for both JPG and WebP. If you convert to PNG, the result is lossless. As a safety measure, Kiacos.fotos limits very large images (over 24 megapixels) to a safe scale to avoid saturating browser memory on mobile."}}
   ]
 }
@@ -130,14 +127,14 @@
 
 <div class="wrap">
 
-  <!-- HEADER -->
+  <!-- CABECERA -->
   <header class="app-header">
     <div class="app-header__left">
-      <a class="brand-chip" href="https://kiacos.com">← BY KIACOS</a>
+      <a class="brand-chip" href="https://kiacos.com">← by kiacos</a>
       <a class="brand-wordmark" href="/en">fotos.kiacos.com</a>
     </div>
     <div class="app-header__controls">
-      <span class="fk-badge">100 % LOCAL</span>
+      <span class="fk-badge">100 % local</span>
       <div class="menu">
         <button type="button" id="langTrigger" class="btn--icon" aria-expanded="false" aria-controls="langMenu" aria-label="Language">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -156,19 +153,18 @@
   <main>
 
   <div class="page-hero">
-    <p class="kicker">01 — Tool</p>
-    <h1 class="page-hero__title">No file ever leaves your device.</h1>
+    <h1 class="page-hero__title">No file ever leaves your device<span class="punto">.</span></h1>
     <p class="page-hero__lead">Photo editor, JPG/PNG/WebP/ICO converter and EXIF cleaner. Everything runs in your browser, no signup.</p>
   </div>
 
-  <!-- TABS NAV -->
+  <!-- NAVEGACIÓN POR PESTAÑAS -->
   <nav class="tabs-nav" role="tablist" aria-label="Tools">
     <button class="tabs-nav__btn" type="button" role="tab" id="tab-antidup" aria-controls="panel-antidup" data-tab-target="antidup" aria-selected="true" tabindex="0">Duplicate-buster</button>
     <button class="tabs-nav__btn" type="button" role="tab" id="tab-editor" aria-controls="panel-editor" data-tab-target="editor" aria-selected="false" tabindex="-1">Editor</button>
     <button class="tabs-nav__btn" type="button" role="tab" id="tab-converter" aria-controls="panel-converter" data-tab-target="converter" aria-selected="false" tabindex="-1">Converter</button>
   </nav>
 
-  <!-- TAB: ANTIDUP -->
+  <!-- PESTAÑA: ANTIDUPLICADO -->
   <section class="tab-panel is-active" id="panel-antidup" data-tab="antidup" role="tabpanel" aria-labelledby="tab-antidup">
     <h2 class="visually-hidden">Duplicate-buster</h2>
     <div class="card">
@@ -177,9 +173,22 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </div>
         <p class="dropzone__title">Drag your photos here</p>
-        <p class="dropzone__hint">or click to select · paste with Ctrl+V · JPG, PNG, WebP · max 100 MB each</p>
+        <p class="dropzone__hint"><span>or click to select</span><span>paste with Ctrl+V</span><span>JPG, PNG, WebP</span><span>max 100 MB each</span></p>
       </div>
       <input type="file" id="adFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Drag images or click to select" />
+    </div>
+    <div class="card" id="adGridCard" style="display:none">
+      <div class="card__head">
+        <p class="card__title" id="adGridTitle">0 images queued</p>
+        <button class="btn btn--ghost btn--small" id="adBtnClear" type="button">Clear</button>
+      </div>
+      <div class="img-grid" id="adImgGrid"></div>
+    </div>
+    <div class="cta-row">
+      <button class="cta" id="adBtnProcess" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="adCtaLabel">Process and download all</span>
+      </button>
     </div>
 
     <div class="card">
@@ -274,23 +283,9 @@
       </div>
     </div>
 
-    <div class="card" id="adGridCard" style="display:none">
-      <div class="card__head">
-        <p class="card__title" id="adGridTitle">0 images queued</p>
-        <button class="btn btn--ghost btn--small" id="adBtnClear" type="button">Clear</button>
-      </div>
-      <div class="img-grid" id="adImgGrid"></div>
-    </div>
-
-    <div class="cta-row">
-      <button class="cta" id="adBtnProcess" type="button" disabled>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span id="adCtaLabel">Process and download all</span>
-      </button>
-    </div>
   </section>
 
-  <!-- TAB: EDITOR -->
+  <!-- PESTAÑA: EDITOR -->
   <section class="tab-panel" id="panel-editor" data-tab="editor" role="tabpanel" aria-labelledby="tab-editor">
     <h2 class="visually-hidden">Editor</h2>
     <div class="editor-grid">
@@ -300,7 +295,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           </div>
           <p class="dropzone__title">Upload an image to edit</p>
-          <p class="dropzone__hint">paste with Ctrl+V · JPG, PNG, WebP · max 100 MB</p>
+          <p class="dropzone__hint"><span>paste with Ctrl+V</span><span>JPG, PNG, WebP</span><span>max 100 MB</span></p>
         </div>
         <input type="file" id="edFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" aria-label="Upload an image to edit" />
         <div class="editor-canvas-wrap">
@@ -418,7 +413,7 @@
     </div>
   </section>
 
-  <!-- TAB: CONVERTER -->
+  <!-- PESTAÑA: CONVERSOR -->
   <section class="tab-panel" id="panel-converter" data-tab="converter" role="tabpanel" aria-labelledby="tab-converter">
     <h2 class="visually-hidden">Converter</h2>
     <div class="card">
@@ -427,9 +422,22 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
         </div>
         <p class="dropzone__title">Drag images to convert</p>
-        <p class="dropzone__hint">paste with Ctrl+V · JPG, PNG, WebP · max 100 MB each · output JPG / PNG / WebP / ICO</p>
+        <p class="dropzone__hint"><span>paste with Ctrl+V</span><span>JPG, PNG, WebP</span><span>max 100 MB each</span><span>output JPG / PNG / WebP / ICO</span></p>
       </div>
       <input type="file" id="cvFileInput" class="visually-hidden-input" accept="image/jpeg,image/png,image/webp" multiple aria-label="Drag images to convert" />
+    </div>
+    <div class="card" id="cvGridCard" style="display:none">
+      <div class="card__head">
+        <p class="card__title" id="cvGridTitle">0 images queued</p>
+        <button class="btn btn--ghost btn--small" id="cvBtnClear" type="button">Clear</button>
+      </div>
+      <div class="img-grid" id="cvImgGrid"></div>
+    </div>
+    <div class="cta-row">
+      <button class="cta" id="cvBtnProcess" type="button" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="cvCtaLabel">Convert and download</span>
+      </button>
     </div>
 
     <div class="card">
@@ -454,9 +462,9 @@
         <div id="cvIcoSizes" style="display:none">
           <span class="field__label">ICO resolutions</span>
           <div class="ico-presets" id="cvIcoPresets" role="radiogroup" aria-label="ICO resolutions preset">
-            <button type="button" class="chip is-active" data-ico-preset="favicon">Web favicon · 16·32·48</button>
-            <button type="button" class="chip" data-ico-preset="windows">Windows icon · 16·32·48·256</button>
-            <button type="button" class="chip" data-ico-preset="all">All · 16·32·48·64·256</button>
+            <button type="button" class="chip is-active" data-ico-preset="favicon">Web favicon (16, 32, 48)</button>
+            <button type="button" class="chip" data-ico-preset="windows">Windows icon (16, 32, 48, 256)</button>
+            <button type="button" class="chip" data-ico-preset="all">All (16, 32, 48, 64, 256)</button>
             <button type="button" class="chip" data-ico-preset="custom">Custom</button>
           </div>
           <div class="ico-custom" id="cvIcoCustom" hidden>
@@ -468,46 +476,32 @@
               <label class="ico-custom__opt"><input type="checkbox" name="cvIcoSize" id="cvIco256" value="256" checked /> 256 px</label>
             </div>
           </div>
-          <p class="ico-help">A .ico file packs several resolutions of the same image into one container. Pick the preset that matches your target: web favicons only need 16·32·48; Windows application icons add 256.</p>
+          <p class="ico-help">A .ico file packs several resolutions of the same image into one container. Pick the preset that matches your target: web favicons only need 16, 32 and 48; Windows application icons add 256.</p>
         </div>
       </div>
     </div>
 
-    <div class="card" id="cvGridCard" style="display:none">
-      <div class="card__head">
-        <p class="card__title" id="cvGridTitle">0 images queued</p>
-        <button class="btn btn--ghost btn--small" id="cvBtnClear" type="button">Clear</button>
-      </div>
-      <div class="img-grid" id="cvImgGrid"></div>
-    </div>
-
-    <div class="cta-row">
-      <button class="cta" id="cvBtnProcess" type="button" disabled>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span id="cvCtaLabel">Convert and download</span>
-      </button>
-    </div>
   </section>
 
-  <!-- AD SLOT INLINE -->
+  <!-- HUECO DE ANUNCIO EN LÍNEA -->
   <div class="ads-slot ads-slot--banner" data-slot="banner" data-ad-format="auto">
     <span class="ads-placeholder">Advertising space</span>
   </div>
 
-  <!-- SEO CONTENT (anti-thin-content for AdSense) -->
-  <section class="content-section fk-reveal">
-    <p class="kicker">02 — Guide</p>
+  <!-- CONTENIDO SEO (contra el contenido escaso, para AdSense) -->
+  <section class="content-section">
+    <p class="kicker">Guide</p>
     <h2>Quick guide: how to avoid duplicate-detection blocks</h2>
     <p>Platforms like Vinted, Wallapop and eBay compute a hash of every image and block duplicates. Kiacos.fotos applies tiny invisible changes that alter the hash without altering what you see.</p>
     <ul class="fk-check-list">
-      <li class="fk-check fk-reveal"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Edit before uploading:</b> 1% crop, 0.5° rotation and a brightness nudge change the hash without changing perceived quality.</span></li>
-      <li class="fk-check fk-reveal fk-check--struck"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Strip EXIF:</b> GPS location, device model and timestamps are removed on re-encode.</span></li>
-      <li class="fk-check fk-reveal"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Format:</b> JPG 0.92–0.95 is universal. WebP compresses better. PNG only for transparency.</span></li>
+      <li class="fk-check"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Edit before uploading:</b> 1% crop, 0.5° rotation and a brightness nudge change the hash without changing perceived quality.</span></li>
+      <li class="fk-check"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Strip EXIF:</b> GPS location, device model and timestamps are removed on re-encode.</span></li>
+      <li class="fk-check"><span class="fk-check-dot" aria-hidden="true">✓</span><span><b>Format:</b> JPG 0.92–0.95 is universal. WebP compresses better. PNG only for transparency.</span></li>
     </ul>
   </section>
 
-  <section class="content-section faq fk-reveal" id="faq">
-    <p class="kicker">03 — Questions</p>
+  <section class="content-section faq" id="faq">
+    <p class="kicker">Questions</p>
     <h2>Frequently asked questions</h2>
     <details>
       <summary>Do my photos get uploaded to any server?</summary>
@@ -519,7 +513,7 @@
     </details>
     <details>
       <summary>What is the ICO format for and why does it include several resolutions?</summary>
-      <p>An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16·32·48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target.</p>
+      <p>An ICO file is a container that stores several resolutions of the same image inside a single file. Windows uses it for application icons, and browsers use it for favicons. If you only need a tab icon, 16, 32 and 48 pixels is enough. For a Windows installer or a desktop shortcut, 256 pixels is added. Kiacos.fotos lets you pick the preset that matches your target.</p>
     </details>
     <details>
       <summary>Does it preserve the original quality of my photos?</summary>
@@ -536,23 +530,21 @@
   <footer class="app-footer">
     <div class="app-footer__links">
       <a href="/en/terms">Terms</a>
-      <span class="sep">·</span>
       <a href="/en/privacy">Privacy</a>
-      <span class="sep">·</span>
       <a href="https://kiacos.com" target="_blank" rel="noopener noreferrer">← Back to Kiacos</a>
     </div>
     <p class="app-footer__note">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      No file ever leaves your device · 100% local processing
+      No file ever leaves your device. 100% local processing
     </p>
   </footer>
 
 </div>
 
-<!-- Toasts -->
+<!-- Avisos (toasts) -->
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-<!-- Modals -->
+<!-- Ventanas modales -->
 <div class="modal-backdrop modal-backdrop--passthrough" id="edCropModal" role="dialog" aria-labelledby="edCropTitle">
   <div class="modal">
     <h3 id="edCropTitle">Crop image</h3>

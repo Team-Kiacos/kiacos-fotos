@@ -7,12 +7,7 @@ node_modules/
 firebase-debug.log
 firebase-debug.*.log
 
-# ── Secretos ────────────────────────────────────────────────────────────────
-# Las dos lineas de arriba eran nombres exactos, `.env` y `.env.local`, asi que
-# un `.env.production` o una copia `.env.bak` entraban. Y este es el unico repo
-# de los ocho que maneja una cuenta de servicio de Firebase: el despliegue usa
-# `secrets.FIREBASE_SERVICE_ACCOUNT_KIACOS_A4285`, o sea que ese JSON existe, y
-# su nombre de descarga por omision es `<proyecto>-firebase-adminsdk-<sufijo>.json`.
+# Secretos: claves, cuentas de servicio y cualquier variante de .env.
 .env.*
 !.env.example
 *.env
@@ -49,10 +44,7 @@ id_ed25519*
 .claude/worktrees/
 .codex/
 
-# Playwright y axe-core se instalan para correr las pruebas, y entonces estos
-# dos aparecen en la raiz del sitio. `firebase.json` ya los excluye del
-# despliegue; esto es para que dejen de salir como pendientes en cada `status`.
-# El commit dc4e8b6 los saco de git a proposito y esta es la mitad que faltaba.
+# Playwright se instala aparte para las pruebas y deja estos dos en la raíz.
 package.json
 package-lock.json
 .wrangler

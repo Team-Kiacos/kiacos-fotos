@@ -1,5 +1,5 @@
 /* ============================================================
-   converter.js — Format conversion: JPG/PNG/WebP + ICO multi-res.
+   converter.js: conversión de formato (JPG, PNG, WebP) y de ICO con varias resoluciones.
    ============================================================ */
 
 import {
@@ -7,6 +7,7 @@ import {
   loadImageSource, computeSafeScale,
   safeToBlob, downloadBlob, loadJSZip,
   toast, tx, uid, escHtml, swapExt, reserveName, formatBytes, imagesFromPaste,
+  mostrarCola,
 } from '/js/modules/canvas-utils.js';
 import { encodeIco } from '/js/modules/ico.js';
 
@@ -20,7 +21,7 @@ let els = null;
 const fill = (tmpl, n) => String(tmpl).replace('%n', String(n));
 
 /* Elige la variante singular cuando hay exactamente uno. El HTML trae la pareja
-   («…-n» / «…-one») por idioma; sin esto salía «1 imagen(es)». */
+   ("…-n" / "…-one") por idioma; sin esto salía "1 imagen(es)". */
 function countLabel(pluralKey, oneKey, n, fallback) {
   const ds = document.body.dataset;
   const tmpl = (n === 1 && ds[oneKey]) || ds[pluralKey] || fallback;
@@ -56,6 +57,7 @@ export function initConverter() {
   syncQuality();
   syncFormatUi();
   updateCta();
+  mostrarCola(els.dropzone, els.gridCard, 0);
 }
 
 function wireDropzone() {
@@ -112,7 +114,7 @@ function syncFormatUi() {
 
 function wireButtons() {
   els.btnClear.addEventListener('click', () => {
-    if (state.isProcessing) { toast(tx('warnProcessing', 'Wait.'), 'warn'); return; }
+    if (state.isProcessing) { toast(tx('warnProcessing', 'Espera.'), 'warn'); return; }
     for (const it of state.queue) URL.revokeObjectURL(it.thumbUrl);
     state.queue.length = 0;
     renderGrid();
@@ -130,8 +132,9 @@ function wireButtons() {
 }
 
 function addFiles(files) {
-  if (state.isProcessing) { toast(tx('warnProcessing', 'Wait.'), 'warn'); return; }
+  if (state.isProcessing) { toast(tx('warnProcessing', 'Espera.'), 'warn'); return; }
   let added = 0, rejectedType = 0, rejectedSize = 0;
+  const nuevas = new Set();
   for (const file of files) {
     if (!ACCEPTED_TYPES.has(file.type)) { rejectedType++; continue; }
     if (file.size > MAX_BYTES) { rejectedSize++; continue; }
@@ -145,17 +148,22 @@ function addFiles(files) {
       outName: null,
       tileEl: null,
     });
+    nuevas.add(state.queue[state.queue.length - 1].id);
     added++;
   }
   if (rejectedType) toast(tx('warnFormat', `${rejectedType} not supported.`), 'warn');
   if (rejectedSize) toast(tx('warnSize', `${rejectedSize} > 100 MB.`), 'warn');
-  if (added) renderGrid();
+  if (added) {
+    renderGrid();
+    mostrarCola(els.dropzone, els.gridCard, state.queue.length, nuevas);
+  }
 }
 
 function renderGrid() {
   if (state.queue.length === 0) {
     els.gridCard.style.display = 'none';
     els.imgGrid.innerHTML = '';
+    mostrarCola(els.dropzone, els.gridCard, 0);
     updateCta();
     return;
   }
@@ -168,7 +176,7 @@ function renderGrid() {
     tile.className = 'tile';
     tile.dataset.id = item.id;
     // En modo individual la miniatura se libera en cuanto se descarga: sin este
-    // guardia el src quedaría en «null» y el navegador pediría esa ruta.
+    // guardia el src quedaría en "null" y el navegador pediría esa ruta.
     const thumb = item.thumbUrl
       ? `<img alt="" loading="lazy" decoding="async" src="${escHtml(item.thumbUrl)}" />`
       : '';
@@ -179,7 +187,7 @@ function renderGrid() {
         <p class="tile__name" title="${escHtml(item.name)}">${escHtml(item.name)}</p>
         <span class="tile__status status--${estado.clase}">${escHtml(estado.texto)}</span>
         <div class="tile__bar"><div class="tile__bar-fill" style="width:${estado.pct}%"></div></div>
-        <button class="tile__dl" type="button"${item.outBlob ? '' : ' disabled'} aria-label="${escHtml(tx('btnDownload', 'Download'))} — ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Download'))}</button>
+        <button class="tile__dl" type="button"${item.outBlob ? '' : ' disabled'} aria-label="${escHtml(tx('btnDownload', 'Descargar'))}: ${escHtml(item.name)}">${escHtml(tx('btnDownload', 'Descargar'))}</button>
       </div>
     `;
     if (item.status === 'done') tile.classList.add('is-done');
@@ -192,15 +200,15 @@ function renderGrid() {
 }
 
 /* Estado que le toca a una miniatura al repintar la rejilla. Antes se repintaban
-   todas como «Pendiente», así que añadir un fichero a la cola borraba de la
+   todas como "Pendiente", así que añadir un fichero a la cola borraba de la
    vista el resultado de los que ya estaban hechos. */
 function tileState(item) {
-  const peso = item.outSize ? ` · ${formatBytes(item.outSize)}` : '';
+  const peso = item.outSize ? `, ${formatBytes(item.outSize)}` : '';
   if (item.status === 'done' && item.downloaded)
     return { clase: 'done', texto: tx('statusDownloaded', 'Descargado') + peso, pct: 100 };
-  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Done') + peso, pct: 100 };
+  if (item.status === 'done') return { clase: 'done', texto: tx('statusDone', 'Listo') + peso, pct: 100 };
   if (item.status === 'error') return { clase: 'error', texto: tx('statusError', 'Error'), pct: 100 };
-  return { clase: 'pending', texto: tx('statusPending', 'Pending'), pct: 0 };
+  return { clase: 'pending', texto: tx('statusPending', 'Pendiente'), pct: 0 };
 }
 
 function setTileStatus(item, status, label, pct) {
@@ -270,7 +278,7 @@ async function runPipeline() {
   const icoSizes = fmt === 'ico' ? getIcoSizes() : [];
   state.reducidas = false;
   if (fmt === 'ico' && icoSizes.length === 0) {
-    toast(tx('warnIcoSizes', 'Select at least one size.'), 'warn');
+    toast(tx('warnIcoSizes', 'Elige al menos un tamaño.'), 'warn');
     state.isProcessing = false;
     updateCta();
     els.globalProgress.classList.remove('active');
@@ -287,7 +295,7 @@ async function runPipeline() {
 
   // Solo los que se van a SALTAR siguen ocupando su nombre. Sembrar también los
   // que se van a rehacer hacía que cada uno colisionara consigo mismo: cambiar
-  // la calidad y volver a convertir renombraba «foto.jpg» a «foto-2.jpg».
+  // la calidad y volver a convertir renombraba "foto.jpg" a "foto-2.jpg".
   const usedNames = new Set(
     state.queue
       .filter(it => it.outName && it.status === 'done' && it.outBlob && it.outSig === firma && !streamMode)
@@ -302,7 +310,7 @@ async function runPipeline() {
     const item = state.queue[i];
     if (item.status === 'done' && item.outBlob && item.outSig === firma && !streamMode) { okCount++; continue; }
 
-    setTileStatus(item, 'processing', tx('statusProcessing', 'Processing…'), 5);
+    setTileStatus(item, 'processing', tx('statusProcessing', 'Procesando…'), 5);
     try {
       await new Promise(res => requestAnimationFrame(res));
       const { blob, outName } = await convertFile(item.file, fmt, quality, icoSizes, usedNames);
@@ -327,7 +335,7 @@ async function runPipeline() {
       console.error('convert error', item.name, err);
       item.status = 'error';
       setTileStatus(item, 'error', tx('statusError', 'Error'), 100);
-      toast(`${tx('errorProcessing', 'Cannot convert')} "${item.name}".`, 'error');
+      toast(`${tx('errorProcessing', 'No se puede convertir')} "${item.name}".`, 'error');
     }
     els.globalProgressBar.style.width = `${Math.round(((i + 1) / state.queue.length) * 100)}%`;
   }
@@ -337,7 +345,7 @@ async function runPipeline() {
                      '%n descargadas. Revisa tu carpeta de descargas.'), 'success');
   } else if (okCount > 1) {
     const ok = await tryZipDownload();
-    if (!ok) toast(tx('warnZipUnavailable', 'ZIP unavailable.'), 'warn');
+    if (!ok) toast(tx('warnZipUnavailable', 'ZIP no disponible.'), 'warn');
   } else if (okCount === 1) {
     const single = state.queue.find(it => it.status === 'done' && it.outBlob);
     if (single) downloadBlob(single.outBlob, single.outName);
@@ -409,7 +417,7 @@ async function tryZipDownload() {
   });
   const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   downloadBlob(blob, `kiacos-fotos_converted_${ts}.zip`);
-  toast(`${tx('infoZipDone', 'ZIP downloaded:')} ${okItems.length}`, 'success');
+  toast(`${tx('infoZipDone', 'ZIP descargado:')} ${okItems.length}`, 'success');
   return true;
 }
 
